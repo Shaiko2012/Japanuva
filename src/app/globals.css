@@ -1589,6 +1589,15 @@ input[type="range"].range {
   filter: invert(1) hue-rotate(180deg) brightness(0.88) contrast(0.92) saturate(0.55);
 }
 
+/* The vector map (OpenFreeMap): warm the light style toward the sand palette; dark is drawn dark. */
+.map-tiles-gl {
+  filter: sepia(0.22) saturate(0.9);
+}
+
+.dark .map-tiles-gl {
+  filter: sepia(0.12) brightness(0.95);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .leaflet-fade-anim .leaflet-tile,
   .leaflet-zoom-anim .leaflet-zoom-animated,

@@ -1,13 +1,14 @@
 /* Japanuva service worker: app shell, viewed pages, viewed photos and map tiles (capped); APIs network-only */
-const CACHE_VERSION = "japanuva-v16";
+const CACHE_VERSION = "japanuva-v17";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 /** Photos the family has looked at (Next image optimizer output). */
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
-/** OpenStreetMap tiles for areas already viewed. OSM's policy forbids bulk prefetching, so only these. */
-const TILE_CACHE = "japanuva-tiles-v1";
+/** Map tiles, styles and fonts for areas already viewed. Nothing is prefetched in bulk. */
+const TILE_CACHE = "japanuva-tiles-v2";
 const IMAGE_LIMIT = 120;
-const TILE_LIMIT = 600;
-const TILE_HOST = "tile.openstreetmap.org";
+const TILE_LIMIT = 400;
+/** OpenFreeMap vector tiles (main map) and OpenStreetMap raster tiles (fallback without WebGL). */
+const TILE_HOSTS = ["tiles.openfreemap.org", "tile.openstreetmap.org"];
 const PRECACHE_URLS = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -87,6 +88,19 @@ async function cacheFirstCapped(request, cacheName, limit) {
         if (new URL(key.url).searchParams.get("url") === source) return cache.match(key);
       }
     }
+    throw error;
+  }
+}
+
+async function networkFirstIn(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  try {
+    const response = await fetch(request);
+    if (response && response.ok) cache.put(request, response.clone());
+    return response;
+  } catch (error) {
+    const cached = await cache.match(request);
+    if (cached) return cached;
     throw error;
   }
 }
@@ -174,8 +188,13 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  if (url.hostname === TILE_HOST) {
-    event.respondWith(cacheFirstCapped(request, TILE_CACHE, TILE_LIMIT));
+  if (TILE_HOSTS.includes(url.hostname)) {
+    // Tiles, fonts and icons never change at a given address: cache first. Styles and the tile
+    // index change when OpenFreeMap publishes new data: network first, cached copy offline.
+    const fixed = /\.(pbf|png|json)$/.test(url.pathname) || url.pathname.includes("/fonts/");
+    event.respondWith(
+      fixed ? cacheFirstCapped(request, TILE_CACHE, TILE_LIMIT) : networkFirstIn(request, TILE_CACHE),
+    );
     return;
   }
   if (url.origin !== self.location.origin) return;
