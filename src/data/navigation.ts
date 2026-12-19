@@ -1,6 +1,8 @@
 export interface NavPage {
   href: string;
   label: string;
+  /** Shown instead of `label` on phones, where three tabs share one row. */
+  shortLabel?: string;
 }
 
 export interface NavSection {
@@ -19,7 +21,7 @@ export const navSections: NavSection[] = [
     label: "תחבורה",
     href: "/transit",
     pages: [
-      { href: "/transit", label: "שדה תעופה ו־Suica" },
+      { href: "/transit", label: "שדה תעופה ו־Suica", shortLabel: "שדה ו־Suica" },
       { href: "/jr-pass", label: "JR Pass" },
       { href: "/day-route", label: "תכנון יום" },
     ],
@@ -31,7 +33,7 @@ export const navSections: NavSection[] = [
     pages: [
       { href: "/guide", label: "לפני שיוצאים" },
       { href: "/vjw", label: "כניסה ליפן" },
-      { href: "/luggage", label: "משלוח מזוודות" },
+      { href: "/luggage", label: "משלוח מזוודות", shortLabel: "מזוודות" },
     ],
   },
 ];

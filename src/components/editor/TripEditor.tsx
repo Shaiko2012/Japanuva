@@ -55,7 +55,7 @@ export function TripEditor() {
         <div
           className={
             mobilePane === "list"
-              ? "min-w-0 md:min-h-0 md:overflow-hidden md:border-e md:border-rule"
+              ? "fade-in min-w-0 md:min-h-0 md:overflow-hidden md:border-e md:border-rule"
               : "hidden min-h-0 min-w-0 md:block md:overflow-hidden md:border-e md:border-rule"
           }
         >
@@ -64,7 +64,7 @@ export function TripEditor() {
         <div
           className={
             mobilePane === "map"
-              ? "relative z-0 flex h-[calc(100dvh-var(--header-h)-var(--tabbar-h)-6rem)] min-h-[22rem] min-w-0 flex-col"
+              ? "fade-in relative z-0 flex h-[calc(100dvh-var(--header-h)-var(--tabbar-h)-6rem)] min-h-[22rem] min-w-0 flex-col"
               : "relative z-0 hidden min-h-0 min-w-0 md:block"
           }
         >

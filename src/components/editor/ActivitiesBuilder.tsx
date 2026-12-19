@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/Select";
 import { Money, ShekelHint } from "@/components/ui/Money";
 import { useMemo, useState } from "react";
 import {
@@ -160,37 +161,31 @@ function ActivityForm({
           <label className="field-label" htmlFor="act-slot">
             מתי ביום
           </label>
-          <select
+          <Select
             id="act-slot"
-            className="field"
+            label="מתי ביום"
             value={draft.timeSlot}
-            onChange={(e) => setDraft({ ...draft, timeSlot: e.target.value as TimeSlot })}
-          >
-            {(Object.keys(TIME_SLOT_LABELS) as TimeSlot[]).map((key) => (
-              <option key={key} value={key}>
-                {TIME_SLOT_LABELS[key]}
-              </option>
-            ))}
-          </select>
+            onChange={(timeSlot) => setDraft({ ...draft, timeSlot })}
+            options={(Object.keys(TIME_SLOT_LABELS) as TimeSlot[]).map((key) => ({
+              value: key,
+              label: TIME_SLOT_LABELS[key],
+            }))}
+          />
         </div>
         <div>
           <label className="field-label" htmlFor="act-category">
             סוג
           </label>
-          <select
+          <Select
             id="act-category"
-            className="field"
+            label="סוג"
             value={draft.category}
-            onChange={(e) =>
-              setDraft({ ...draft, category: e.target.value as ActivityCategory })
-            }
-          >
-            {(Object.keys(CATEGORY_META) as ActivityCategory[]).map((key) => (
-              <option key={key} value={key}>
-                {CATEGORY_META[key].label}
-              </option>
-            ))}
-          </select>
+            onChange={(category) => setDraft({ ...draft, category })}
+            options={(Object.keys(CATEGORY_META) as ActivityCategory[]).map((key) => ({
+              value: key,
+              label: CATEGORY_META[key].label,
+            }))}
+          />
         </div>
       </div>
 
@@ -244,20 +239,16 @@ function ActivityForm({
             <label className="field-label" htmlFor="act-ticket">
               כרטיסים
             </label>
-            <select
+            <Select
               id="act-ticket"
-              className="field"
+              label="כרטיסים"
               value={draft.ticketStatus}
-              onChange={(e) =>
-                setDraft({ ...draft, ticketStatus: e.target.value as TicketStatus })
-              }
-            >
-              {(Object.keys(TICKET_STATUS_LABELS) as TicketStatus[]).map((key) => (
-                <option key={key} value={key}>
-                  {TICKET_STATUS_LABELS[key]}
-                </option>
-              ))}
-            </select>
+              onChange={(ticketStatus) => setDraft({ ...draft, ticketStatus })}
+              options={(Object.keys(TICKET_STATUS_LABELS) as TicketStatus[]).map((key) => ({
+                value: key,
+                label: TICKET_STATUS_LABELS[key],
+              }))}
+            />
           </div>
           <KeypadField
             mode="number"
@@ -369,14 +360,14 @@ function ActivityRow({
       {...hoverProps(stopId)}
       data-highlighted={highlighted || undefined}
       className={cn(
-        "relative flex items-stretch gap-1 border-t border-rule bg-paper-raised transition-colors first:border-t-0",
-        highlighted && "bg-mint-wash",
+        "rise-in relative flex items-stretch gap-1 rounded-2xl border border-rule bg-paper-raised transition-[background-color,border-color,box-shadow] duration-200 hover:border-rule-strong hover:shadow-[var(--card-shadow)]",
+        highlighted && "border-mint bg-mint-wash",
         isDragging && "z-10 shadow-[var(--shadow-overlay)]",
       )}
     >
       <button
         type="button"
-        className="flex w-8 shrink-0 cursor-grab touch-none items-center justify-center text-muted hover:text-ink"
+        className="flex w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-s-2xl text-muted transition-colors hover:text-ink"
         aria-label={`שינוי סדר: ${activity.title}`}
         {...attributes}
         {...listeners}
@@ -399,7 +390,7 @@ function ActivityRow({
           {order}
         </span>
         <span className="min-w-0">
-          <span className="block font-semibold group-hover:underline" dir="auto">
+          <span className="block font-semibold transition-colors group-hover:text-[var(--mint-deep)]" dir="auto">
             {activity.title}
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
@@ -557,7 +548,7 @@ export function ActivitiesBuilder() {
       </div>
 
       {day.activities.length === 0 ? (
-        <div className="border-y border-rule py-5">
+        <div className="rounded-2xl border border-dashed border-rule p-4">
           <p className="text-sm leading-6 text-ink-soft">
             עדיין אין פעילויות ליום הזה. אפשר לחפש מקום במפות, והוא יסומן גם על
             המפה.
@@ -573,7 +564,7 @@ export function ActivitiesBuilder() {
             items={day.activities.map((a) => a.id)}
             strategy={verticalListSortingStrategy}
           >
-            <ul className="border-y border-rule">
+            <ul className="space-y-2">
               {day.activities.map((activity, i) => (
                 <ActivityRow
                   key={activity.id}

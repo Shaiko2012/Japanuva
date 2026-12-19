@@ -31,18 +31,21 @@ export function DayStrip() {
   const prev = index > 0 ? days[index - 1] : undefined;
   const next = index >= 0 && index < days.length - 1 ? days[index + 1] : undefined;
 
-  // Keep the selected day centred in the strip. Scrolls only the strip, never the page.
+  // Bring the selected day into view: centred on first show, otherwise only when it is off-screen
+  // (arrows, new day). Tapping a day that is already visible leaves the strip where the finger put it.
   const firstCenterRef = useRef(true);
   useEffect(() => {
     const el = scrollerRef.current;
     const chip = activeRef.current;
     if (!el || !chip) return;
+    const first = firstCenterRef.current;
+    firstCenterRef.current = false;
     const elBox = el.getBoundingClientRect();
     const chipBox = chip.getBoundingClientRect();
+    const visible = chipBox.left >= elBox.left - 1 && chipBox.right <= elBox.right + 1;
+    if (visible && !first) return;
     const delta = chipBox.left + chipBox.width / 2 - (elBox.left + elBox.width / 2);
-    const instant = reduce || firstCenterRef.current;
-    firstCenterRef.current = false;
-    el.scrollBy({ left: delta, behavior: instant ? "auto" : "smooth" });
+    el.scrollBy({ left: delta, behavior: reduce || first ? "auto" : "smooth" });
   }, [selectedDayId, days.length, reduce]);
 
   // Vertical mouse wheel scrolls the strip sideways. Non-passive so the page does not move too.

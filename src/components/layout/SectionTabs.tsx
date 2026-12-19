@@ -30,13 +30,21 @@ export function SectionTabs({
             <li key={page.href} className="relative z-10 flex min-w-0 flex-1">
               <Link
                 href={page.href}
-                className="tab tab-motion w-full justify-center"
+                className="tab tab-motion w-full justify-center max-sm:px-2 max-sm:text-[0.8125rem]"
                 aria-current={active ? "page" : undefined}
+                aria-label={page.shortLabel ? page.label : undefined}
                 onClick={() => {
                   if (page.href !== pathname) snapshot();
                 }}
               >
-                <span className="relative z-10">{page.label}</span>
+                {page.shortLabel ? (
+                  <>
+                    <span className="relative z-10 sm:hidden">{page.shortLabel}</span>
+                    <span className="relative z-10 hidden sm:inline">{page.label}</span>
+                  </>
+                ) : (
+                  <span className="relative z-10">{page.label}</span>
+                )}
               </Link>
             </li>
           );

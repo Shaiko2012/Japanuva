@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/Select";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus, X } from "lucide-react";
@@ -57,19 +58,14 @@ function CitySelect({
   onChange: (city: JrCity) => void;
 }) {
   return (
-    <select
+    <Select
       id={id}
-      aria-label={label}
-      className="field mt-0 py-2"
+      label={label}
+      className="mt-0 py-2"
       value={value}
-      onChange={(e) => onChange(e.target.value as JrCity)}
-    >
-      {jrCities.map((city) => (
-        <option key={city} value={city}>
-          {JR_CITY_LABELS[city]}
-        </option>
-      ))}
-    </select>
+      onChange={onChange}
+      options={jrCities.map((city) => ({ value: city, label: JR_CITY_LABELS[city] }))}
+    />
   );
 }
 

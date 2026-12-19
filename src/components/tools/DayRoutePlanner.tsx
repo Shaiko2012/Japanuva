@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/Select";
 import { MapUnavailable } from "@/components/maps/MapUnavailable";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import {
@@ -543,19 +544,20 @@ export function DayRoutePlanner() {
             <label className="field-label" htmlFor="transit-mode">
               אמצעי תחבורה
             </label>
-            <select
+            <Select<TransitMode | "auto">
               id="transit-mode"
-              className="field"
+              label="אמצעי תחבורה"
               value={modeOverride}
-              onChange={(e) => setModeOverride(e.target.value as TransitMode | "auto")}
-            >
-              <option value="auto">לפי המרחק (מומלץ)</option>
-              <option value="metro">מטרו</option>
-              <option value="jr">רכבת JR</option>
-              <option value="bus">אוטובוס</option>
-              <option value="walk">הליכה</option>
-              <option value="taxi">מונית</option>
-            </select>
+              onChange={setModeOverride}
+              options={[
+                { value: "auto", label: "לפי המרחק (מומלץ)" },
+                { value: "metro", label: "מטרו" },
+                { value: "jr", label: "רכבת JR" },
+                { value: "bus", label: "אוטובוס" },
+                { value: "walk", label: "הליכה" },
+                { value: "taxi", label: "מונית" },
+              ]}
+            />
             <p className="field-hint">
               זמני הנסיעה מגיעים מ־Google כשיש חיבור לשירות, ואחרת הם הערכה לפי מרחק.
               הקישורים פותחים את הוראות הנסיעה המלאות.

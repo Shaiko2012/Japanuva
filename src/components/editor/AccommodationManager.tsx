@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/Select";
 import { Money, ShekelHint } from "@/components/ui/Money";
 import { useState } from "react";
 import { ExternalLink, MapPin } from "lucide-react";
@@ -378,20 +379,16 @@ export function AccommodationManager() {
                 <label className="field-label" htmlFor="hotel-status">
                   סטטוס הזמנה
                 </label>
-                <select
+                <Select
                   id="hotel-status"
-                  className="field"
+                  label="סטטוס הזמנה"
                   value={draft.status}
-                  onChange={(e) =>
-                    setDraft({ ...draft, status: e.target.value as HotelStatus })
-                  }
-                >
-                  {(Object.keys(HOTEL_STATUS_LABELS) as HotelStatus[]).map((key) => (
-                    <option key={key} value={key}>
-                      {HOTEL_STATUS_LABELS[key]}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(status) => setDraft({ ...draft, status })}
+                  options={(Object.keys(HOTEL_STATUS_LABELS) as HotelStatus[]).map((key) => ({
+                    value: key,
+                    label: HOTEL_STATUS_LABELS[key],
+                  }))}
+                />
               </div>
               <KeypadField
                 mode="number"

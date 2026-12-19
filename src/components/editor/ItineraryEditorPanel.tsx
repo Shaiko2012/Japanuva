@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/Select";
 import { Money, ShekelHint } from "@/components/ui/Money";
 import { useState } from "react";
 import {
@@ -61,18 +62,13 @@ function DayHeader() {
           <label className="field-label" htmlFor="day-city">
             עיר
           </label>
-          <select
+          <Select
             id="day-city"
-            className="field"
-            value={CITY_LABELS[day.city] ? day.city : "Other"}
-            onChange={(e) => updateDayCity(day.id, e.target.value as EditorCity)}
-          >
-            {CITY_OPTIONS.map((key) => (
-              <option key={key} value={key}>
-                {CITY_LABELS[key]}
-              </option>
-            ))}
-          </select>
+            label="עיר"
+            value={(CITY_LABELS[day.city] ? day.city : "Other") as EditorCity}
+            onChange={(city) => updateDayCity(day.id, city)}
+            options={CITY_OPTIONS.map((key) => ({ value: key, label: CITY_LABELS[key] }))}
+          />
           {day.city === "Other" && (
             <input
               id="day-city-custom"
@@ -175,10 +171,13 @@ export function ItineraryEditorPanel({ className }: { className?: string }) {
         className="space-y-8 px-4 py-6 max-md:overflow-visible sm:px-6 md:min-h-0 md:flex-1 md:overflow-y-auto"
         data-lenis-prevent
       >
-        <DayHeader />
-        <AccommodationManager />
-        <ActivitiesBuilder />
-        <DayBudget />
+        {/* Keyed by day so switching days slides the new day in. */}
+        <div key={day.id} className="day-swap space-y-8">
+          <DayHeader />
+          <AccommodationManager />
+          <ActivitiesBuilder />
+          <DayBudget />
+        </div>
       </div>
     </div>
   );
