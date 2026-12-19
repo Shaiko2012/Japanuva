@@ -14,6 +14,8 @@ import { hotelStopId } from "@/lib/dayStops";
 import { safeExternalUrl } from "@/lib/mapLinks";
 import { cn } from "@/lib/utils";
 import { hoverProps, useMapHover } from "@/store/mapHover";
+import { usePlaceInfo } from "@/store/placeCache";
+import { PlacePhoto } from "@/components/ui/Photo";
 import { DateField } from "@/components/ui/DateField";
 import { KeypadField } from "@/components/ui/KeypadField";
 import { Dialog } from "@/components/ui/Dialog";
@@ -74,6 +76,7 @@ export function AccommodationManager() {
   const [resolving, setResolving] = useState(false);
   const [resolveError, setResolveError] = useState<string | null>(null);
   const hoveredId = useMapHover((s) => s.hoveredId);
+  const hotelInfo = usePlaceInfo(day?.hotel.placeId);
 
   if (!day) return null;
   const hotelHighlighted = hoveredId === hotelStopId(day.id);
@@ -192,6 +195,16 @@ export function AccommodationManager() {
             </span>
             <HotelStatusLabel status={day.hotel.status} />
           </button>
+          {hotelInfo?.photos?.[0] && (
+            <PlacePhoto
+              compact
+              photo={hotelInfo.photos[0]}
+              alt={`צילום של ${day.hotel.name}`}
+              sizes="64px"
+              aspect="aspect-square"
+              className="hidden w-16 shrink-0 self-center py-2 sm:block"
+            />
+          )}
           <ShowDriverButton
             compact
             target={{

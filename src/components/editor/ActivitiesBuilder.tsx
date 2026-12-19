@@ -41,6 +41,7 @@ import { activityStopId, dayStops } from "@/lib/dayStops";
 import { safeExternalUrl } from "@/lib/mapLinks";
 import { hoursOnDate, permanentlyClosed } from "@/lib/openingHours";
 import { usePlaceInfo } from "@/store/placeCache";
+import { PlacePhoto } from "@/components/ui/Photo";
 import { legLabel, useLegTimes, type LegTime } from "@/hooks/useLegTimes";
 import { hoverProps, useMapHover } from "@/store/mapHover";
 import { KeypadField } from "@/components/ui/KeypadField";
@@ -431,6 +432,16 @@ function ActivityRow({
           )}
         </span>
       </button>
+      {info?.photos?.[0] && (
+        <PlacePhoto
+          compact
+          photo={info.photos[0]}
+          alt={`צילום של ${activity.title}`}
+          sizes="64px"
+          aspect="aspect-square"
+          className="hidden w-16 shrink-0 self-center py-2 sm:block"
+        />
+      )}
       <ShowDriverButton
         compact
         target={{

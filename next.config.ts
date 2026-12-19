@@ -1,6 +1,15 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  images: {
+    // Licensed Wikimedia Commons thumbnails (author and license shown next to each photo).
+    remotePatterns: [
+      { protocol: "https", hostname: "thumb.wikimedia.org", pathname: "/wikipedia/commons/thumb/**", search: "" },
+      { protocol: "https", hostname: "upload.wikimedia.org", pathname: "/wikipedia/commons/**", search: "" },
+    ],
+    // Google Places photos, fetched server-side so the API key stays private.
+    localPatterns: [{ pathname: "/api/place-photo/**", search: "" }],
+  },
   async headers() {
     return [
       {

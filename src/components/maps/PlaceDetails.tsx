@@ -8,6 +8,7 @@ import { usePlaceInfo } from "@/store/placeCache";
 import type { PlaceInfo } from "@/types/placeInfo";
 import { ShowDriverButton } from "./DriverCard";
 import { OpenInMaps } from "./OpenInMaps";
+import { PlacePhoto } from "@/components/ui/Photo";
 
 /** Opening hours for one date, from Google's regular hours. Renders nothing when Google has none. */
 export function HoursForDate({ info, date }: { info: PlaceInfo | undefined; date?: string }) {
@@ -57,6 +58,9 @@ export function PlaceDetails({ stop }: { stop: MapStop }) {
   const info = usePlaceInfo(stop.placeId);
   return (
     <div className="w-[min(16rem,70vw)] space-y-2 text-right" dir="rtl">
+      {info?.photos?.[0] && (
+        <PlacePhoto photo={info.photos[0]} alt={`צילום של ${stop.name}`} sizes="256px" />
+      )}
       <div>
         <p className="font-semibold leading-snug">
           {stop.kind === "hotel" ? "לינה: " : stop.order ? `${stop.order}. ` : ""}

@@ -37,6 +37,8 @@ export function cityShades(days: EditorDay[]): Map<string, string> {
 export interface CityStop {
   key: string;
   label: string;
+  /** City id from the itinerary (Tokyo, Kyoto, …, or Other). */
+  city: string;
   /** English name for map searches; empty for a custom city without one. */
   query: string;
   lat: number;
@@ -96,6 +98,7 @@ export function cityStops(days: EditorDay[]): CityStop[] {
     stops.push({
       key: seg.key,
       label: seg.label,
+      city: seg.city,
       query:
         seg.city === "Other"
           ? `${segDays[0]?.cityCustom?.trim() ?? ""}, Japan`.replace(/^, /, "")

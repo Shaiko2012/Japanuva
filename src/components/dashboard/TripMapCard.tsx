@@ -10,6 +10,8 @@ import { formatDayHe } from "@/lib/tripSummary";
 import { SectionHead } from "@/components/ui/PageHeader";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { OpenInMaps } from "@/components/maps/OpenInMaps";
+import { CommonsImage, PhotoPlaceholder } from "@/components/ui/Photo";
+import { CITY_PHOTOS } from "@/data/cityPhotos";
 import { cn } from "@/lib/utils";
 
 function MapSkeleton() {
@@ -138,7 +140,11 @@ export function TripMapCard({ days }: { days: EditorDay[] }) {
       </ol>
 
       {selected && (
-        <div className="card-tint mt-4 rounded-xl border border-border p-4" aria-live="polite">
+        <div
+          className="card-tint mt-4 grid gap-4 rounded-xl border border-border p-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]"
+          aria-live="polite"
+        >
+          <div className="min-w-0">
           <div className="flex items-baseline justify-between gap-3">
             <h3 className="t-h3">
               <span className="sr-only">עצירה {selectedIndex + 1}: </span>
@@ -185,6 +191,17 @@ export function TripMapCard({ days }: { days: EditorDay[] }) {
             label={selected.label}
             target={{ name: selected.query, lat: selected.lat, lng: selected.lng }}
           />
+          </div>
+          {CITY_PHOTOS[selected.city] ? (
+            <CommonsImage
+              key={selected.city}
+              photo={CITY_PHOTOS[selected.city]}
+              sizes="(min-width: 640px) 240px, 92vw"
+              className="order-first"
+            />
+          ) : (
+            <PhotoPlaceholder className="order-first aspect-[16/9] rounded-2xl" />
+          )}
         </div>
       )}
       {!selected && (
