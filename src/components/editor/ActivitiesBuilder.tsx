@@ -1,5 +1,6 @@
 "use client";
 
+import { Money, ShekelHint } from "@/components/ui/Money";
 import { useState } from "react";
 import {
   DndContext,
@@ -33,7 +34,7 @@ import {
 } from "@/types/editor";
 import { parseGoogleMapsInput, buildMapsOpenUrl } from "@/lib/mapsParse";
 import { geocodePlace } from "@/lib/geocode";
-import { formatNumber, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { PlaceSearchPicker } from "@/components/maps/PlaceSearchPicker";
 import { KeypadField } from "@/components/ui/KeypadField";
 import { Dialog } from "@/components/ui/Dialog";
@@ -251,6 +252,7 @@ function ActivityForm({
             mode="number"
             label="מחיר כולל לכל המשפחה (¥)"
             value={draft.priceJpy}
+            suffix={<ShekelHint jpy={draft.priceJpy} />}
             min={0}
             onChange={(priceJpy) => setDraft({ ...draft, priceJpy: priceJpy || 0 })}
           />
@@ -352,7 +354,7 @@ function ActivityRow({
             <span>{CATEGORY_META[activity.category].label}</span>
             <span className="tabular">{activity.durationHours} ש׳</span>
             {activity.priceJpy > 0 && (
-              <span className="tabular">¥{formatNumber(activity.priceJpy)}</span>
+              <Money jpy={activity.priceJpy} />
             )}
             {activity.ticketStatus === "needs_reservation" || activity.ticketStatus === "booked" ? (
               <TicketStatusLabel status={activity.ticketStatus} />

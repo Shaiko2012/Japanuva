@@ -1,7 +1,7 @@
 "use client";
 
+import { Money } from "@/components/ui/Money";
 import { airportOptions, officialLinks, suicaSteps } from "@/data/tools";
-import { formatNumber } from "@/lib/utils";
 import { PageHeader, SectionHead } from "@/components/ui/PageHeader";
 import { FadeIn } from "@/components/ui/Motion";
 
@@ -52,7 +52,9 @@ export function TransitHub() {
                     {option.destination}
                   </td>
                   <td className="align-top">{option.minutes}</td>
-                  <td className="tabular align-top text-end">≈ ¥{formatNumber(option.approxJpy)}</td>
+                  <td className="align-top text-end">
+                    ≈ <Money jpy={option.approxJpy} />
+                  </td>
                 </tr>
               ))}
             </tbody>

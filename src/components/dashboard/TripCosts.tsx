@@ -4,6 +4,7 @@ import type { EditorDay } from "@/types/editor";
 import { tripCost } from "@/lib/tripSummary";
 import { formatNumber } from "@/lib/utils";
 import { useExchangeRate } from "@/hooks/useExchangeRate";
+import { Money } from "@/components/ui/Money";
 import { SectionHead } from "@/components/ui/PageHeader";
 import { Meter } from "@/components/ui/Meter";
 
@@ -29,12 +30,12 @@ export function TripCosts({ days, isEmpty = false }: { days: EditorDay[]; isEmpt
         </p>
       ) : (
         <>
-          <p className="t-num text-[2.5rem] leading-none">
-            ¥{formatNumber(cost.total)}
+          <p className="t-num text-[2.5rem] leading-none" dir="ltr">
+            ₪{formatNumber(ils)}
           </p>
           <p className="t-meta mt-2 tabular">
-            ≈ ₪{formatNumber(ils)}
-            {fx.loading ? " (שער משוער)" : fx.fallback ? " (שער גיבוי)" : ""}
+            <span dir="ltr">¥{formatNumber(cost.total)}</span>
+            {fx.loading ? " · שער משוער" : fx.fallback ? " · שער גיבוי" : ""}
           </p>
 
           <dl className="mt-5 space-y-3">
@@ -42,7 +43,9 @@ export function TripCosts({ days, isEmpty = false }: { days: EditorDay[]; isEmpt
               <div key={row.label}>
                 <div className="flex items-baseline justify-between gap-3 text-sm">
                   <dt>{row.label}</dt>
-                  <dd className="tabular font-semibold">¥{formatNumber(row.value)}</dd>
+                  <dd className="font-semibold">
+                    <Money jpy={row.value} />
+                  </dd>
                 </div>
                 <Meter value={row.value} max={cost.total} className="mt-1.5" />
               </div>

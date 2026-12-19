@@ -233,6 +233,11 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       ) {
         return;
       }
+      // Sideways strips (the itinerary day picker) turn the wheel into horizontal scroll themselves.
+      if (event.target instanceof Element) {
+        const strip = event.target.closest<HTMLElement>("[data-scroll-x]");
+        if (strip && strip.scrollWidth > strip.clientWidth + 1) return;
+      }
 
       const sign = event.deltaY > 0 ? 1 : event.deltaY < 0 ? -1 : 0;
       if (!sign) return;

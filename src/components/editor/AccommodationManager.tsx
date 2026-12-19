@@ -1,5 +1,6 @@
 "use client";
 
+import { Money, ShekelHint } from "@/components/ui/Money";
 import { useState } from "react";
 import { ExternalLink, MapPin } from "lucide-react";
 import {
@@ -7,7 +8,6 @@ import {
   useItineraryEditor,
 } from "@/store/itineraryEditor";
 import { HOTEL_STATUS_LABELS, type HotelInfo, type HotelStatus } from "@/types/editor";
-import { formatNumber } from "@/lib/utils";
 import { PlaceSearchPicker } from "@/components/maps/PlaceSearchPicker";
 import { DateField } from "@/components/ui/DateField";
 import { KeypadField } from "@/components/ui/KeypadField";
@@ -173,8 +173,8 @@ export function AccommodationManager() {
                 </span>
               )}
               {day.hotel.costPerNightJpy > 0 && (
-                <span className="t-meta tabular">
-                  ¥{formatNumber(day.hotel.costPerNightJpy)} ללילה
+                <span className="t-meta">
+                  <Money jpy={day.hotel.costPerNightJpy} /> ללילה
                 </span>
               )}
             </span>
@@ -361,6 +361,7 @@ export function AccommodationManager() {
                 mode="number"
                 label="מחיר ללילה (¥)"
                 value={draft.costPerNightJpy}
+                suffix={<ShekelHint jpy={draft.costPerNightJpy} />}
                 min={0}
                 onChange={(costPerNightJpy) =>
                   setDraft({ ...draft, costPerNightJpy: costPerNightJpy || 0 })

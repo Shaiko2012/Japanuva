@@ -1,4 +1,9 @@
-export type JrCity = "Tokyo" | "Nagoya" | "Kyoto" | "Osaka" | "Hiroshima";
+import { CITY_LABELS, type EditorCity } from "@/types/editor";
+import { CITY_COORDS } from "@/data/placeCoords";
+import { haversineKm } from "@/lib/transitMath";
+
+/** Every itinerary city reachable by JR rail (Okinawa has no JR; "Other" has no fixed place). */
+export type JrCity = Exclude<EditorCity, "Other" | "Naha">;
 
 export interface JrLeg {
   id: string;
@@ -6,20 +11,22 @@ export interface JrLeg {
   to: JrCity;
 }
 
-export const JR_CITY_LABELS: Record<JrCity, string> = {
-  Tokyo: "טוקיו",
-  Nagoya: "נגויה",
-  Kyoto: "קיוטו",
-  Osaka: "אוסקה",
-  Hiroshima: "הירושימה",
-};
+export const jrCities: JrCity[] = (Object.keys(CITY_LABELS) as EditorCity[]).filter(
+  (c): c is JrCity => c !== "Other" && c !== "Naha",
+);
 
-export const jrCities: JrCity[] = ["Tokyo", "Nagoya", "Kyoto", "Osaka", "Hiroshima"];
+export const JR_CITY_LABELS = Object.fromEntries(
+  jrCities.map((c) => [c, CITY_LABELS[c]]),
+) as Record<JrCity, string>;
+
+export function isJrCity(city: EditorCity): city is JrCity {
+  return city !== "Other" && city !== "Naha";
+}
 
 /**
  * Rounded one-way adult estimates for a reserved seat on Hikari/Sakura-class trains
- * (the trains the pass covers without a supplement). Kyoto-Osaka assumes the JR local
- * Special Rapid. Planning estimates only; real fares vary by train and season.
+ * (the trains the pass covers without a supplement), or the JR local/limited express where
+ * there is no Shinkansen. Planning estimates only; real fares vary by train and season.
  */
 const legFareEstimates: Record<string, number> = {
   "Kyoto|Tokyo": 14000,
@@ -32,13 +39,59 @@ const legFareEstimates: Record<string, number> = {
   "Kyoto|Osaka": 600,
   "Hiroshima|Kyoto": 11400,
   "Hiroshima|Osaka": 10400,
+  "Tokyo|Yokohama": 500,
+  "Kamakura|Tokyo": 950,
+  "Hakone|Tokyo": 3900,
+  "Nikko|Tokyo": 5600,
+  "Sendai|Tokyo": 11400,
+  "Kanazawa|Tokyo": 14400,
+  "Matsumoto|Tokyo": 6600,
+  "Sapporo|Tokyo": 27800,
+  "Okayama|Tokyo": 17400,
+  "Fukuoka|Tokyo": 23400,
+  "Kawaguchiko|Tokyo": 4100,
+  "Matsumoto|Nagoya": 5600,
+  "Nagoya|Takayama": 6000,
+  "Kanazawa|Kyoto": 9500,
+  "Kanazawa|Osaka": 9900,
+  "Kyoto|Nara": 720,
+  "Nara|Osaka": 820,
+  "Kobe|Osaka": 420,
+  "Kobe|Kyoto": 1110,
+  "Himeji|Osaka": 3300,
+  "Himeji|Kyoto": 4500,
+  "Okayama|Osaka": 6000,
+  "Kyoto|Okayama": 7000,
+  "Hiroshima|Okayama": 5600,
+  "Fukuoka|Hiroshima": 9000,
+  "Fukuoka|Osaka": 15600,
+  "Fukuoka|Kyoto": 16300,
+  "Fukuoka|Nagasaki": 5500,
 };
 
-/** Returns null when there is no estimate for the pair. */
-export function fareForLeg(from: JrCity, to: JrCity): number | null {
+/** Rough fare from distance, for pairs without a table entry. */
+function estimateFareFromDistance(from: JrCity, to: JrCity): number {
+  const a = CITY_COORDS[from];
+  const b = CITY_COORDS[to];
+  const railKm = haversineKm(a.lat, a.lng, b.lat, b.lng) * 1.2;
+  let fare: number;
+  if (railKm < 60) fare = 150 + 17 * railKm;
+  else if (railKm < 150) fare = 600 + 30 * railKm;
+  else fare = 4500 + 16.5 * railKm;
+  return Math.round(fare / 100) * 100;
+}
+
+/** One-way adult fare estimate for a leg, from the table or by distance. */
+export function fareForLeg(from: JrCity, to: JrCity): number {
   if (from === to) return 0;
   const key = [from, to].sort().join("|");
-  return legFareEstimates[key] ?? null;
+  return legFareEstimates[key] ?? estimateFareFromDistance(from, to);
+}
+
+/** True when the fare comes from the hand-checked table rather than the distance estimate. */
+export function hasTableFare(from: JrCity, to: JrCity): boolean {
+  if (from === to) return true;
+  return [from, to].sort().join("|") in legFareEstimates;
 }
 
 /** Official Ordinary (standard car) prices when bought on japanrailpass.net, checked April 2026. */

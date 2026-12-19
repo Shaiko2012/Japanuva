@@ -1,5 +1,6 @@
 "use client";
 
+import { Money, ShekelHint } from "@/components/ui/Money";
 import { useState } from "react";
 import {
   selectSelectedDay,
@@ -7,7 +8,7 @@ import {
 } from "@/store/itineraryEditor";
 import { CITY_LABELS, CITY_OPTIONS, type EditorCity } from "@/types/editor";
 import { dayCost, formatDayHe } from "@/lib/tripSummary";
-import { formatNumber, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { DateField } from "@/components/ui/DateField";
 import { KeypadField } from "@/components/ui/KeypadField";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -50,7 +51,7 @@ function DayHeader() {
         </button>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3">
+      <div className="mt-4 grid grid-cols-1 gap-3 min-[440px]:grid-cols-2">
         <DateField
           label="תאריך"
           value={day.date}
@@ -115,23 +116,30 @@ function DayBudget() {
         <h3 id="day-budget-title" className="t-label">
           עלות משוערת ליום
         </h3>
-        <p className="t-num text-xl">¥{formatNumber(cost.total)}</p>
+        <p className="t-num text-xl">
+          <Money jpy={cost.total} yenClassName="t-meta" />
+        </p>
       </div>
       <div className="mt-3 grid grid-cols-[minmax(0,1fr)_9rem] items-end gap-4">
         <dl className="space-y-1 text-sm">
           <div className="flex justify-between gap-2">
             <dt className="text-muted">לינה</dt>
-            <dd className="tabular">¥{formatNumber(cost.lodging)}</dd>
+            <dd>
+              <Money jpy={cost.lodging} />
+            </dd>
           </div>
           <div className="flex justify-between gap-2">
             <dt className="text-muted">פעילויות</dt>
-            <dd className="tabular">¥{formatNumber(cost.activities)}</dd>
+            <dd>
+              <Money jpy={cost.activities} />
+            </dd>
           </div>
         </dl>
         <KeypadField
           mode="number"
           label="אוכל (¥)"
           value={day.foodEstimateJpy}
+          suffix={<ShekelHint jpy={day.foodEstimateJpy} />}
           min={0}
           onChange={(value) => updateFoodEstimate(day.id, Math.max(0, value || 0))}
         />

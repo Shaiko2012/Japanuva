@@ -1,10 +1,10 @@
 "use client";
 
+import { Money } from "@/components/ui/Money";
 import Link from "next/link";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { cityLabel, TIME_SLOT_LABELS, type EditorDay } from "@/types/editor";
 import { dayCost, formatDayHe } from "@/lib/tripSummary";
-import { formatNumber } from "@/lib/utils";
 import { SectionHead } from "@/components/ui/PageHeader";
 import { HotelStatusLabel } from "@/components/ui/StatusLabel";
 import { motion, useReducedMotion } from "framer-motion";
@@ -118,7 +118,9 @@ export function DayLedger({
                         {cost.total > 0 && (
                           <div className="flex gap-2">
                             <dt className="text-muted">עלות משוערת</dt>
-                            <dd className="tabular">¥{formatNumber(cost.total)}</dd>
+                            <dd>
+                              <Money jpy={cost.total} />
+                            </dd>
                           </div>
                         )}
                       </dl>

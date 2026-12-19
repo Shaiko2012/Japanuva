@@ -6,6 +6,8 @@ import { Plus, X } from "lucide-react";
 import {
   JR_CITY_LABELS,
   fareForLeg,
+  hasTableFare,
+  isJrCity,
   jrCities,
   jrPassFacts,
   jrPassPrices,
@@ -18,37 +20,32 @@ import { useFamilyStore } from "@/store/family";
 import { useTripDays } from "@/hooks/useTripDays";
 import { useHydrated } from "@/hooks/useHydrated";
 import { formatDayHe } from "@/lib/tripSummary";
-import { formatNumber, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { KeypadField } from "@/components/ui/KeypadField";
 import { PageHeader, SectionHead } from "@/components/ui/PageHeader";
 import { softEase } from "@/lib/motion";
-import type { EditorCity, EditorDay } from "@/types/editor";
+import { Money, ShekelHint, useShekelFormat } from "@/components/ui/Money";
+import type { EditorDay } from "@/types/editor";
 
 type Leg = JrLeg & { date?: string };
 
 const DURATIONS: JrPassDuration[] = [7, 14, 21];
 
-const defaultLegs: Leg[] = [
+/** Only used when there is no itinerary at all, so the page still shows how it works. */
+const exampleLegs: Leg[] = [
   { id: "leg-1", from: "Tokyo", to: "Kyoto" },
   { id: "leg-2", from: "Kyoto", to: "Osaka" },
   { id: "leg-3", from: "Osaka", to: "Tokyo" },
 ];
 
-const CITY_TO_JR: Partial<Record<EditorCity, JrCity>> = {
-  Tokyo: "Tokyo",
-  Nagoya: "Nagoya",
-  Kyoto: "Kyoto",
-  Osaka: "Osaka",
-  Hiroshima: "Hiroshima",
-};
-
+/** Each change of city between consecutive days of the itinerary is one train ride. */
 function legsFromItinerary(days: EditorDay[]): Leg[] {
   const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
   const legs: Leg[] = [];
   let prev: JrCity | null = null;
   for (const day of sorted) {
-    const city = CITY_TO_JR[day.city];
-    if (!city) continue;
+    if (!isJrCity(day.city)) continue;
+    const city = day.city;
     if (prev && city !== prev) {
       legs.push({ id: `it-${day.id}`, from: prev, to: city, date: day.date });
     }
@@ -98,18 +95,24 @@ export function JrPassCalculator() {
   const hydrated = useHydrated();
   const family = useFamilyStore((s) => s.family);
   const { days, isDemo } = useTripDays();
-  const [legs, setLegs] = useState<Leg[]>(defaultLegs);
+  const shekel = useShekelFormat();
+  const itineraryLegs = useMemo(() => legsFromItinerary(days), [days]);
+  const hasItinerary = days.length > 0;
+  // null = follow the itinerary; an array once the user edits the list by hand.
+  const [manualLegs, setManualLegs] = useState<Leg[] | null>(null);
+  const legs = manualLegs ?? (hasItinerary ? itineraryLegs : exampleLegs);
+  const fromItinerary = manualLegs == null && hasItinerary;
+  const setLegs = (update: (prev: Leg[]) => Leg[]) => setManualLegs(update(legs));
   const [adultsOverride, setAdultsOverride] = useState<number | null>(null);
   const [kidsOverride, setKidsOverride] = useState<number | null>(null);
   const [extraPerAdult, setExtraPerAdult] = useState(0);
-  const [importNote, setImportNote] = useState<string | null>(null);
 
   const adults = adultsOverride ?? (hydrated ? family.adults : 2);
   const kids = kidsOverride ?? (hydrated ? family.kids : 0);
 
   const fares = legs.map((leg) => fareForLeg(leg.from, leg.to));
-  const unknownCount = fares.filter((f) => f === null).length;
-  const perAdult = fares.reduce<number>((sum, f) => sum + (f ?? 0), 0) + extraPerAdult;
+  const estimatedCount = legs.filter((l) => !hasTableFare(l.from, l.to)).length;
+  const perAdult = fares.reduce<number>((sum, f) => sum + f, 0) + extraPerAdult;
   const ticketsTotal = Math.round(perAdult * adults + (perAdult / 2) * kids);
   const span = daySpan(legs);
 
@@ -138,27 +141,29 @@ export function JrPassCalculator() {
     setLegs((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch, date: undefined } : l)));
   }
 
-  function importFromItinerary() {
-    const next = legsFromItinerary(days);
-    if (next.length === 0) {
-      setImportNote("במסלול אין עדיין מעבר בין טוקיו, קיוטו ואוסקה. אפשר להזין נסיעות ידנית.");
-      return;
-    }
-    setLegs(next);
-    setImportNote(
-      `נוספו ${next.length} נסיעות מהמסלול${isDemo ? " לדוגמה" : ""}. הנסיעה מהשדה ואליו לא נכללת.`,
-    );
+  let sourceNote: string;
+  if (!hasItinerary) {
+    sourceNote = "אין עדיין מסלול, אז מוצגות נסיעות לדוגמה. אחרי שתמלאו ערים במסלול החישוב יתעדכן לבד.";
+  } else if (fromItinerary) {
+    sourceNote =
+      itineraryLegs.length === 0
+        ? `במסלול${isDemo ? " לדוגמה" : ""} אין מעבר בין ערים. אפשר להוסיף נסיעות ידנית.`
+        : `${itineraryLegs.length} נסיעות לפי הערים במסלול${isDemo ? " לדוגמה" : ""}, לפי סדר הימים. הנסיעה מהשדה ואליו לא נכללת.`;
+  } else {
+    sourceNote = "ערכתם את הנסיעות ידנית, והן לא מתעדכנות מהמסלול.";
   }
 
   let verdict: string;
   if (perAdult === 0) {
-    verdict = "הוסיפו את הנסיעות הארוכות של הטיול כדי לקבל חישוב.";
+    verdict = hasItinerary && legs.length === 0
+      ? "לפי המסלול אין נסיעות ארוכות ברכבת, אז JR Pass לא משתלם."
+      : "הוסיפו את הנסיעות הארוכות של הטיול כדי לקבל חישוב.";
   } else if (cheapestPass == null) {
     verdict = `הנסיעות פרוסות על ${span} ימים, יותר ממה ש־JR Pass מכסה. כנראה שכרטיסים רגילים מתאימים יותר.`;
   } else if (passWins) {
-    verdict = `JR Pass ל־${cheapestPass.days} ימים יחסוך לכם כ־¥${formatNumber(cheapestPass.diff)}.`;
+    verdict = `JR Pass ל־${cheapestPass.days} ימים יחסוך לכם כ־${shekel(cheapestPass.diff)}.`;
   } else {
-    verdict = `כרטיסים רגילים יעלו לכם כ־¥${formatNumber(-cheapestPass.diff)} פחות מ־JR Pass.`;
+    verdict = `כרטיסים רגילים יעלו לכם כ־${shekel(-cheapestPass.diff)} פחות מ־JR Pass.`;
   }
 
   return (
@@ -195,12 +200,16 @@ export function JrPassCalculator() {
             title="הנסיעות הארוכות"
             meta={span ? `פרוסות על ${span} ימים` : undefined}
           />
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={importFromItinerary} className="btn btn-secondary btn-sm">
-              ייבוא מהמסלול
+          <p className="t-meta mt-2">{sourceNote}</p>
+          {manualLegs != null && hasItinerary && (
+            <button
+              type="button"
+              onClick={() => setManualLegs(null)}
+              className="btn btn-secondary btn-sm mt-3"
+            >
+              חזרה לנסיעות מהמסלול
             </button>
-          </div>
-          {importNote && <p className="t-meta mt-2">{importNote}</p>}
+          )}
 
           <ol className="ruled mt-4 border-b border-rule">
             {legs.map((leg, index) => {
@@ -224,10 +233,9 @@ export function JrPassCalculator() {
                     onChange={(to) => updateLeg(leg.id, { to })}
                   />
                   <span className="col-span-2 text-sm sm:col-span-1 sm:text-end">
-                    {fare == null ? (
-                      <span className="text-muted">אין אומדן</span>
-                    ) : (
-                      <span className="tabular">¥{formatNumber(fare)}</span>
+                    <Money jpy={fare} />
+                    {!hasTableFare(leg.from, leg.to) && (
+                      <span className="t-meta block">אומדן לפי מרחק</span>
                     )}
                     {leg.date && (
                       <span className="t-meta block">
@@ -267,9 +275,10 @@ export function JrPassCalculator() {
             הוספת נסיעה
           </button>
 
-          {unknownCount > 0 && (
+          {estimatedCount > 0 && (
             <p className="note mt-4 text-sm">
-              ל־{unknownCount} מהנסיעות אין אומדן מחיר, והן לא נכללות בחישוב.
+              המחיר של {estimatedCount === 1 ? "נסיעה אחת" : `${estimatedCount} נסיעות`} מחושב
+              לפי המרחק בין הערים, ולכן הוא פחות מדויק.
             </p>
           )}
 
@@ -298,6 +307,7 @@ export function JrPassCalculator() {
                 mode="number"
                 label="נסיעות JR נוספות (¥ למבוגר)"
                 value={extraPerAdult}
+                suffix={<ShekelHint jpy={extraPerAdult} />}
                 min={0}
                 onChange={(n) => setExtraPerAdult(Math.max(0, n || 0))}
               />
@@ -329,7 +339,9 @@ export function JrPassCalculator() {
                 <th scope="row" className="font-semibold">
                   כרטיסים רגילים
                 </th>
-                <td className="tabular text-end">¥{formatNumber(ticketsTotal)}</td>
+                <td className="text-end">
+                  <Money jpy={ticketsTotal} />
+                </td>
                 <td className="text-end text-muted"></td>
               </tr>
               {rows.map((row) => {
@@ -341,9 +353,12 @@ export function JrPassCalculator() {
                       {best && <span className="status status-booked ms-2">משתלם</span>}
                       {!row.covers && <span className="t-meta block">קצר מדי לנסיעות שלכם</span>}
                     </th>
-                    <td className="tabular text-end">¥{formatNumber(row.total)}</td>
-                    <td className="tabular text-end">
-                      {row.diff > 0 ? "חיסכון " : "תוספת "}¥{formatNumber(Math.abs(row.diff))}
+                    <td className="text-end">
+                      <Money jpy={row.total} />
+                    </td>
+                    <td className="text-end">
+                      {row.diff > 0 ? "חיסכון " : "תוספת "}
+                      <Money jpy={Math.abs(row.diff)} yen={false} />
                     </td>
                   </tr>
                 );

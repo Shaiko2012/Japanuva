@@ -1,11 +1,11 @@
 "use client";
 
+import { Money } from "@/components/ui/Money";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, MapPin } from "lucide-react";
 import type { EditorDay } from "@/types/editor";
 import { formatDayHe, groupStays, nightsWithoutLodging } from "@/lib/tripSummary";
 import { hotelMapsUrl } from "@/lib/mapsParse";
-import { formatNumber } from "@/lib/utils";
 import { SectionHead } from "@/components/ui/PageHeader";
 import { HotelStatusLabel } from "@/components/ui/StatusLabel";
 
@@ -69,8 +69,12 @@ export function StaysSummary({ days, isDemo }: { days: EditorDay[]; isDemo: bool
                     : `${short(stay.fromDate)} - ${short(stay.toDate)}`}
                   {" · "}
                   {stay.nights} {stay.nights === 1 ? "לילה" : "לילות"}
-                  {stay.costPerNightJpy > 0 &&
-                    ` · ¥${formatNumber(stay.costPerNightJpy)} ללילה`}
+                  {stay.costPerNightJpy > 0 && (
+                    <>
+                      {" · "}
+                      <Money jpy={stay.costPerNightJpy} /> ללילה
+                    </>
+                  )}
                 </p>
                 {(mapsHref || stayHref) && (
                   <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm">

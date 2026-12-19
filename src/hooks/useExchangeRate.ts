@@ -102,3 +102,8 @@ export function exchangeSourceLabel(state: ExchangeRateState) {
   const source = state.source === "frankfurter" ? "Frankfurter (ECB)" : state.source;
   return date ? `${source} · עודכן ${date}` : source;
 }
+
+/** Shekel value of a yen amount, rounded, at the shared rate. */
+export function yenToShekel(jpy: number, rate: number) {
+  return Math.round(jpy / rate);
+}
