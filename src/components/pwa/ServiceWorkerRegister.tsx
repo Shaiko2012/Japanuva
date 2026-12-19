@@ -13,6 +13,13 @@ export function ServiceWorkerRegister() {
           scope: "/",
           updateViaCache: "none",
         });
+        const registration = await navigator.serviceWorker.ready;
+        // Files loaded before the worker took control never went through it: hand it the list.
+        const urls = performance
+          .getEntriesByType("resource")
+          .map((entry) => entry.name)
+          .filter((name) => name.startsWith(`${location.origin}/_next/static/`));
+        registration.active?.postMessage({ type: "cache-assets", urls });
       } catch (error) {
         console.warn("Service worker registration failed", error);
       }

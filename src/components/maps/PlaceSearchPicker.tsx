@@ -1,5 +1,7 @@
 "use client";
 
+import { useOnline } from "@/hooks/useOnline";
+
 import { useEffect, useId, useRef, useState } from "react";
 import { Loader2, MapPin, Search } from "lucide-react";
 import type {
@@ -33,10 +35,11 @@ export function PlaceSearchPicker({
   const [loading, setLoading] = useState(false);
   const [resolving, setResolving] = useState(false);
   const [googleAvailable, setGoogleAvailable] = useState<boolean | null>(null);
+  const online = useOnline();
 
   useEffect(() => {
     const trimmed = query.trim();
-    if (trimmed.length < 2) return;
+    if (trimmed.length < 2 || !online) return;
 
     let cancelled = false;
     const timer = window.setTimeout(() => {
@@ -107,7 +110,7 @@ export function PlaceSearchPicker({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, online]);
 
   useEffect(() => {
     function onPointerDown(event: MouseEvent) {
@@ -216,6 +219,11 @@ export function PlaceSearchPicker({
             </ul>
           )}
       </div>
+      {!online && (
+        <p className="field-hint" role="status">
+          אין חיבור לאינטרנט. החיפוש יעבוד כשהחיבור יחזור.
+        </p>
+      )}
       {hint && <p className="field-hint">{hint}</p>}
       {googleAvailable === false && !hint && (
         <p className="field-hint">תוצאות החיפוש מגיעות מ־OpenStreetMap.</p>

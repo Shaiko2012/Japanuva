@@ -8,6 +8,7 @@ import { navSections, sectionForPath } from "@/data/navigation";
 import { tripMeta } from "@/data/trip";
 import { AuthButton } from "@/components/auth/AuthButton";
 import { ThemeToggle } from "./ThemeToggle";
+import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import { InkPill, useSlidingPill } from "@/hooks/useSlidingPill";
 import type { NavSection } from "@/data/navigation";
 
@@ -97,6 +98,7 @@ export function Navbar() {
           </nav>
 
           <div className="ms-auto flex items-center gap-1.5">
+            <OfflineIndicator />
             <AuthButton />
             <ThemeToggle />
           </div>

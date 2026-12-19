@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useTripMetaStore } from "@/store/tripMeta";
 import { exchangeSourceLabel, useExchangeRate } from "@/hooks/useExchangeRate";
+import { useOnline } from "@/hooks/useOnline";
 import { formatNumber } from "@/lib/utils";
 import { KeypadField } from "@/components/ui/KeypadField";
 import { SectionHead } from "@/components/ui/PageHeader";
@@ -13,6 +14,7 @@ export function CurrencyConverter() {
   const ils = useTripMetaStore((s) => s.budgetIls);
   const setBudgetIls = useTripMetaStore((s) => s.setBudgetIls);
   const fx = useExchangeRate();
+  const online = useOnline();
   const rate = fx.rate;
 
   const jpy = useMemo(() => Math.round(ils * rate), [ils, rate]);
@@ -82,7 +84,7 @@ export function CurrencyConverter() {
       </div>
 
       <p className="t-meta mt-2" aria-live="polite">
-        {exchangeSourceLabel(fx)}
+        {online ? exchangeSourceLabel(fx) : `אין חיבור, השער החי לא מתעדכן · ${exchangeSourceLabel(fx)}`}
       </p>
     </section>
   );

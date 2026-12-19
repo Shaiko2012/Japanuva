@@ -1,5 +1,6 @@
 "use client";
 
+import { MapUnavailable } from "@/components/maps/MapUnavailable";
 import dynamic from "next/dynamic";
 import { useMemo } from "react";
 import { dayStops } from "@/lib/dayStops";
@@ -41,7 +42,7 @@ export function EditorMapPanel({ className }: { className?: string }) {
       <ErrorBoundary
         fallback={
           <div className="flex h-full items-center justify-center bg-surface-tint p-6 text-center text-sm">
-            המפה לא נטענה. הרשימה בצד מציגה את כל המקומות של היום.
+            <MapUnavailable rest="הרשימה בצד מציגה את כל המקומות של היום." />
           </div>
         }
       >

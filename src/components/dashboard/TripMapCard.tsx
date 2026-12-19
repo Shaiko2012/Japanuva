@@ -1,5 +1,6 @@
 "use client";
 
+import { MapUnavailable } from "@/components/maps/MapUnavailable";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { BedDouble, CalendarDays, MapPin } from "lucide-react";
@@ -108,7 +109,7 @@ export function TripMapCard({ days }: { days: EditorDay[] }) {
       )}
       {mapFailed && (
         <p className="note text-sm" role="status">
-          המפה לא נטענה. הנה הערים לפי הסדר.
+          <MapUnavailable rest="הנה הערים לפי הסדר." />
         </p>
       )}
 
@@ -217,7 +218,9 @@ export function TripMapCard({ days }: { days: EditorDay[] }) {
 function MapFailed({ onShow }: { onShow: () => void }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 bg-surface-tint p-4 text-center text-sm">
-      <p>המפה לא נטענה.</p>
+      <p>
+        <MapUnavailable />
+      </p>
       <button type="button" className="btn btn-secondary btn-sm" onClick={onShow}>
         להציג רשימה בלבד
       </button>

@@ -17,6 +17,8 @@ export function BaseTiles() {
       className="map-tiles"
       attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors'
       maxZoom={19}
+      // CORS requests let the service worker keep viewed tiles for offline use without opaque-response padding.
+      crossOrigin=""
     />
   );
 }

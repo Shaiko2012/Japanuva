@@ -7,6 +7,7 @@ import { useMapPip } from "@/store/mapPip";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { saveItineraryToCloud } from "@/lib/cloudItinerary";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { OfflineDownload } from "@/components/pwa/OfflineDownload";
 
 function timeLabel(iso: string | null) {
   if (!iso) return null;
@@ -74,6 +75,7 @@ export function ItineraryActions() {
           {error}
         </p>
       )}
+      <OfflineDownload />
       <ConfirmDialog
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}

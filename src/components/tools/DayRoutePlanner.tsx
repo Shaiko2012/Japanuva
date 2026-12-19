@@ -1,5 +1,6 @@
 "use client";
 
+import { MapUnavailable } from "@/components/maps/MapUnavailable";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   DndContext,
@@ -41,6 +42,7 @@ import type { PlaceSearchResult } from "@/types/places";
 import { cn } from "@/lib/utils";
 import dynamic from "next/dynamic";
 import { useHydrated } from "@/hooks/useHydrated";
+import { useOnline } from "@/hooks/useOnline";
 import { useDayRoute } from "@/store/dayRoute";
 import { hoverProps, useMapHover } from "@/store/mapHover";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
@@ -306,12 +308,15 @@ function LegRow({ leg, loading }: { leg?: TransitLegEstimate; loading: boolean }
       {leg ? (
         <>
           <span className="font-medium text-ink">{leg.modeLabelHe}</span>
-          {leg.source !== "missing_coords" && leg.durationMinutes > 0 && (
+          {leg.source !== "missing_coords" && leg.source !== "offline" && leg.durationMinutes > 0 && (
             <span className="tabular">כ־{leg.durationMinutes} דק׳</span>
           )}
           {leg.source === "estimate" && <span className="t-meta">הערכה לפי מרחק</span>}
           {leg.source === "missing_coords" && (
             <span className="t-meta">חסר מיקום מדויק</span>
+          )}
+          {leg.source === "offline" && (
+            <span className="t-meta">אין חיבור: זמן הנסיעה יחושב כשהחיבור יחזור</span>
           )}
           <a
             href={leg.mapsDirUrl}
@@ -334,6 +339,7 @@ export function DayRoutePlanner() {
   const { user, loading: authLoading } = useAuth();
   const isPersonal = usePersonalTrip();
   const hydrated = useHydrated();
+  const online = useOnline();
   const savedStops = useDayRoute((s) => s.stops);
   const setSavedStops = useDayRoute((s) => s.setStops);
   const [demoStops, setDemoStops] = useState<RouteStop[]>(demoDayRouteStops);
@@ -381,7 +387,8 @@ export function DayRoutePlanner() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [stops, modeOverride]);
+    // Re-run when the connection returns so offline legs fill in.
+  }, [stops, modeOverride, online]);
 
   const fullDayMapsUrl = useMemo(
     () => buildMapsDayRouteUrl(stops.map(stopMapsPoint), "transit"),
@@ -515,7 +522,7 @@ export function DayRoutePlanner() {
               <ErrorBoundary
                 fallback={
                   <div className="flex h-full items-center justify-center bg-surface-tint p-6 text-center text-sm">
-                    המפה לא נטענה. רשימת התחנות מציגה את כל המידע.
+                    <MapUnavailable rest="רשימת התחנות מציגה את כל המידע." />
                   </div>
                 }
               >

@@ -15,7 +15,7 @@ export interface TransitLegEstimate {
   lineHint: string;
   notes: string;
   mapsDirUrl: string;
-  source: "google" | "estimate" | "pending" | "missing_coords";
+  source: "google" | "estimate" | "pending" | "missing_coords" | "offline";
   distanceKm?: number;
 }
 
@@ -105,7 +105,15 @@ export async function fetchTransitLeg(
     labels: `${from.name} ${from.address} ${to.name} ${to.address}`,
   });
 
-  const res = await fetch(`/api/transit-route?${params.toString()}`);
+  const offlineLeg = (): TransitLegEstimate => ({ ...missingCoordsLeg(from, to), notes: "", source: "offline" });
+  if (typeof navigator !== "undefined" && !navigator.onLine) return offlineLeg();
+  let res: Response;
+  try {
+    res = await fetch(`/api/transit-route?${params.toString()}`);
+  } catch {
+    return offlineLeg();
+  }
+  if (res.status === 503) return offlineLeg();
   if (!res.ok) return missingCoordsLeg(from, to);
 
   const data = (await res.json()) as TransitRouteApiResult;
