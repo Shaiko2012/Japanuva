@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { Car, Copy, ExternalLink, Phone, X } from "lucide-react";
-import { useHydrated } from "@/hooks/useHydrated";
+import { useEffect, useState } from "react";
+import { Car, Copy, ExternalLink, Phone } from "lucide-react";
+import { FullScreen, fullScreenPrimary, fullScreenSecondary } from "@/components/ui/FullScreen";
 import { useOnline } from "@/hooks/useOnline";
 import { navLinks, type MapTarget } from "@/lib/mapLinks";
 import { cn } from "@/lib/utils";
@@ -25,19 +24,12 @@ export function DriverCard({
   onClose: () => void;
   target: MapTarget;
 }) {
-  const mounted = useHydrated();
   const online = useOnline();
-  const titleId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
   const info = usePlaceCache((s) => (target.placeId ? s.places[target.placeId] : undefined));
   const [fetchState, setFetchState] = useState<{ placeId?: string; result: PlaceFetchResult | "loading" }>({
     result: "loading",
   });
   const [copyState, setCopyState] = useState<"idle" | "done" | "failed">("idle");
-  const closeRef = useRef(onClose);
-  useEffect(() => {
-    closeRef.current = onClose;
-  });
 
   useEffect(() => {
     if (!open || !target.placeId) return;
@@ -50,39 +42,7 @@ export function DriverCard({
     };
   }, [open, target.placeId]);
 
-  useEffect(() => {
-    if (!open) return;
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeRef.current();
-      if (e.key === "Tab" && panelRef.current) {
-        // Keep keyboard focus inside the card while it covers the page.
-        const items = panelRef.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled])");
-        if (items.length === 0) return;
-        const first = items[0];
-        const last = items[items.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKey);
-    const timer = window.setTimeout(() => panelRef.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus(), 0);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
-      previouslyFocused?.focus?.();
-    };
-  }, [open]);
-
-  if (!mounted || !open) return null;
+  if (!open) return null;
 
   const hasJapanese = Boolean(info?.nameJa || info?.addressJa);
   const result = fetchState.placeId === target.placeId ? fetchState.result : "loading";
@@ -119,31 +79,8 @@ export function DriverCard({
 
   const mapsHref = info?.googleMapsUri ?? navLinks(target).google;
 
-  return createPortal(
-    <div
-      ref={panelRef}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      dir="rtl"
-      className="fixed inset-0 z-[1000] flex flex-col overflow-y-auto bg-[#fffdf8] text-[#111] dark:bg-[#0d0c0b] dark:text-white"
-    >
-      <div className="flex items-center justify-between gap-3 border-b-2 border-current/15 px-4 py-3 sm:px-8">
-        <h2 id={titleId} className="text-base font-semibold">
-          להראות לנהג
-        </h2>
-        <button
-          type="button"
-          onClick={onClose}
-          data-autofocus
-          className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-current px-4 font-semibold focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2"
-        >
-          <X className="h-5 w-5" aria-hidden />
-          סגירה
-        </button>
-      </div>
-
-      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-5 py-8 sm:px-8">
+  return (
+    <FullScreen open={open} onClose={onClose} title="להראות לנהג">
         {loading && <p className="text-lg">טוען את השם והכתובת ביפנית…</p>}
 
         {hasJapanese ? (
@@ -192,7 +129,7 @@ export function DriverCard({
           <button
             type="button"
             onClick={() => void copy()}
-            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#111] px-6 text-lg font-semibold text-white dark:bg-white dark:text-[#111] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2"
+            className={fullScreenPrimary}
           >
             <Copy className="h-5 w-5" aria-hidden />
             העתק
@@ -201,7 +138,7 @@ export function DriverCard({
             href={mapsHref}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-current px-6 text-lg font-semibold focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2"
+            className={fullScreenSecondary}
           >
             <ExternalLink className="h-5 w-5" aria-hidden />
             פתח במפות
@@ -222,9 +159,7 @@ export function DriverCard({
             שם וכתובת ביפנית: <span dir="ltr">Google Maps</span>
           </p>
         )}
-      </div>
-    </div>,
-    document.body,
+    </FullScreen>
   );
 }
 

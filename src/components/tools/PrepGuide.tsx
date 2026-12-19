@@ -11,6 +11,8 @@ import { FadeIn } from "@/components/ui/Motion";
 import { Meter } from "@/components/ui/Meter";
 import { softEase } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { useTripDays } from "@/hooks/useTripDays";
+import { CityInfoCards, EmergencyCard, FoodLinks } from "@/components/guide/PracticalInfo";
 
 const allItems = prepTimeline.flatMap((phase) => phase.items);
 
@@ -21,6 +23,8 @@ export function PrepGuide() {
   const toggle = useChecklists((s) => s.togglePrep);
   const done = hydrated ? stored : {};
   const doneCount = allItems.filter((item) => done[item.id]).length;
+  const { days: tripDays } = useTripDays();
+  const tripCities = [...new Set(tripDays.map((d) => d.city))];
 
   return (
     <div>
@@ -118,6 +122,12 @@ export function PrepGuide() {
           );
         })}
       </ol>
+
+      <div className="mt-12 space-y-8">
+        <EmergencyCard />
+        <CityInfoCards cities={hydrated ? tripCities : undefined} />
+        <FoodLinks />
+      </div>
     </div>
   );
 }

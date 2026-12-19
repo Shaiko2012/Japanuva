@@ -18,7 +18,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ExternalLink, GripVertical, Plus } from "lucide-react";
+import { ExternalLink, Globe, GripVertical, Plus } from "lucide-react";
 import {
   selectSelectedDay,
   useItineraryEditor,
@@ -39,6 +39,8 @@ import { PlaceSearchPicker } from "@/components/maps/PlaceSearchPicker";
 import { ShowDriverButton } from "@/components/maps/DriverCard";
 import { activityStopId, dayStops } from "@/lib/dayStops";
 import { safeExternalUrl } from "@/lib/mapLinks";
+import { hoursOnDate, permanentlyClosed } from "@/lib/openingHours";
+import { usePlaceInfo } from "@/store/placeCache";
 import { legLabel, useLegTimes, type LegTime } from "@/hooks/useLegTimes";
 import { hoverProps, useMapHover } from "@/store/mapHover";
 import { KeypadField } from "@/components/ui/KeypadField";
@@ -56,7 +58,7 @@ const blankActivity = (): Draft => ({
   timeSlot: "morning",
   familyFriendly: true,
   ticketStatus: "buy_on_site",
-  durationHours: 2,
+  durationHours: 0,
   priceJpy: 0,
   location: "",
   mapsLink: "",
@@ -266,13 +268,14 @@ function ActivityForm({
           />
           <KeypadField
             mode="number"
-            label="משך משוער (שעות)"
+            label="משך משוער בשעות (לא חובה)"
             value={draft.durationHours}
+            emptyLabel="לא צוין"
             allowDecimal
             maxDecimals={1}
-            min={0.5}
+            min={0}
             onChange={(durationHours) =>
-              setDraft({ ...draft, durationHours: durationHours || 1 })
+              setDraft({ ...draft, durationHours: durationHours || 0 })
             }
           />
           <div className="sm:col-span-2">
@@ -337,12 +340,14 @@ function ActivityForm({
 
 function ActivityRow({
   activity,
+  date,
   order,
   hasLocation,
   legIn,
   onEdit,
 }: {
   activity: ActivityItem;
+  date: string;
   order: number;
   hasLocation: boolean;
   legIn?: LegTime;
@@ -352,6 +357,9 @@ function ActivityRow({
     useSortable({ id: activity.id });
   const stopId = activityStopId(activity.id);
   const highlighted = useMapHover((s) => s.hoveredId === stopId);
+  const info = usePlaceInfo(activity.placeId);
+  const hours = hoursOnDate(info?.periods, date);
+  const website = safeExternalUrl(info?.websiteUri);
 
   return (
     <li
@@ -396,12 +404,23 @@ function ActivityRow({
           <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
             <span>{TIME_SLOT_LABELS[activity.timeSlot]}</span>
             <span>{CATEGORY_META[activity.category].label}</span>
-            <span className="tabular">{activity.durationHours} ש׳</span>
+            {activity.durationHours > 0 && (
+              <span className="tabular">{activity.durationHours} ש׳</span>
+            )}
             {activity.priceJpy > 0 && (
               <Money jpy={activity.priceJpy} />
             )}
-            {activity.ticketStatus === "needs_reservation" || activity.ticketStatus === "booked" ? (
-              <TicketStatusLabel status={activity.ticketStatus} />
+            <TicketStatusLabel status={activity.ticketStatus} />
+            {permanentlyClosed(info) ? (
+              <span className="chip border-danger text-danger">נסגר לצמיתות לפי Google</span>
+            ) : hours.status === "closed" ? (
+              <span className="chip border-danger text-danger">סגור ביום הזה לפי Google</span>
+            ) : hours.status === "open" ? (
+              <span>
+                שעות רגילות: <bdi dir="ltr">{hours.ranges.join(", ")}</bdi>
+              </span>
+            ) : hours.status === "always" ? (
+              <span>פתוח 24 שעות</span>
             ) : null}
           </span>
           {legIn && (
@@ -422,6 +441,18 @@ function ActivityRow({
           lng: activity.lng,
         }}
       />
+      {website && (
+        <a
+          href={website}
+          target="_blank"
+          rel="noreferrer"
+          className="flex w-10 shrink-0 items-center justify-center text-muted hover:text-ink"
+          aria-label={`האתר של ${activity.title}, לפי Google (חלון חדש)`}
+          title="אתר המקום"
+        >
+          <Globe className="h-4 w-4" aria-hidden />
+        </a>
+      )}
       {activity.mapsLink && (
         <a
           href={activity.mapsLink}
@@ -536,6 +567,7 @@ export function ActivitiesBuilder() {
                 <ActivityRow
                   key={activity.id}
                   activity={activity}
+                  date={day.date}
                   order={i + 1}
                   hasLocation={located.has(activityStopId(activity.id))}
                   legIn={legInto.get(activityStopId(activity.id))}
