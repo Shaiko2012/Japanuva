@@ -10,6 +10,39 @@ import { navPillTransition } from "@/lib/motion";
 
 /** Pixels a mouse must travel before a press on the strip becomes a drag-scroll. */
 const DRAG_THRESHOLD = 6;
+/** How long after a tap the strip is held in place. */
+const HOLD_MS = 700;
+
+/**
+ * After a tap, keep the strip exactly where the finger left it. Some phones scroll a sideways
+ * RTL strip back to its start when the selected chip re-renders; this undoes any such move
+ * that the person did not make. A new touch, wheel or drag on the strip ends the hold.
+ */
+function holdPosition(el: HTMLElement) {
+  const saved = el.scrollLeft;
+  const until = performance.now() + HOLD_MS;
+  let raf = 0;
+  let released = false;
+  const release = () => {
+    released = true;
+    cancelAnimationFrame(raf);
+  };
+  const check = () => {
+    if (released) return;
+    if (Math.abs(el.scrollLeft - saved) > 1) el.scrollLeft = saved;
+    if (performance.now() < until) raf = requestAnimationFrame(check);
+  };
+  el.addEventListener("pointerdown", release, { once: true });
+  el.addEventListener("touchstart", release, { once: true, passive: true });
+  el.addEventListener("wheel", release, { once: true, passive: true });
+  raf = requestAnimationFrame(check);
+  return () => {
+    release();
+    el.removeEventListener("pointerdown", release);
+    el.removeEventListener("touchstart", release);
+    el.removeEventListener("wheel", release);
+  };
+}
 
 /**
  * Horizontal day picker. Touch screens swipe it natively; on desktop it also scrolls with the
@@ -34,12 +67,18 @@ export function DayStrip() {
   // Bring the selected day into view: centred on first show, otherwise only when it is off-screen
   // (arrows, new day). Tapping a day that is already visible leaves the strip where the finger put it.
   const firstCenterRef = useRef(true);
+  /** Set when the change came from tapping a chip: the strip must stay exactly where it is. */
+  const tappedRef = useRef(false);
   useEffect(() => {
     const el = scrollerRef.current;
     const chip = activeRef.current;
     if (!el || !chip) return;
     const first = firstCenterRef.current;
     firstCenterRef.current = false;
+    if (tappedRef.current && !first) {
+      tappedRef.current = false;
+      return holdPosition(el);
+    }
     const elBox = el.getBoundingClientRect();
     const chipBox = chip.getBoundingClientRect();
     const visible = chipBox.left >= elBox.left - 1 && chipBox.right <= elBox.right + 1;
@@ -124,7 +163,7 @@ export function DayStrip() {
         onPointerCancel={endDrag}
         onClickCapture={onClickCapture}
         className={cn(
-          "flex min-w-0 flex-1 items-center gap-1 overflow-x-auto overscroll-x-contain py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          "flex min-w-0 flex-1 items-center gap-1 overflow-x-auto overscroll-x-contain py-1 [overflow-anchor:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           grabbing ? "cursor-grabbing select-none" : "md:cursor-grab",
         )}
       >
@@ -141,7 +180,11 @@ export function DayStrip() {
                     role="tab"
                     aria-selected={active}
                     draggable={false}
-                    onClick={() => selectDay(day.id)}
+                    onClick={() => {
+                      if (day.id === selectedDayId) return;
+                      tappedRef.current = true;
+                      selectDay(day.id);
+                    }}
                     aria-label={`יום ${i + 1}, ${formatDayHe(day.date, { weekday: "long", day: "numeric", month: "long" })}`}
                     initial={reduce ? false : { opacity: 0, scale: 0.85 }}
                     animate={{ opacity: 1, scale: 1 }}
