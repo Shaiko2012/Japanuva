@@ -2,6 +2,7 @@
 
 import { useHydrated } from "@/hooks/useHydrated";
 import { useTripDays } from "@/hooks/useTripDays";
+import { TripMapCard } from "./TripMapCard";
 import { TripMasthead } from "./TripMasthead";
 import { NextSteps } from "./NextSteps";
 import { DayLedger } from "./DayLedger";
@@ -33,6 +34,10 @@ export function Dashboard() {
   return (
     <div>
       <TripMasthead days={days} isDemo={isDemo} />
+
+      <FadeIn delay={0.02} className="mt-6">
+        <TripMapCard days={days} />
+      </FadeIn>
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">

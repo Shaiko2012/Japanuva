@@ -9,25 +9,11 @@ import {
   tripLengthDays,
   useTripMetaStore,
 } from "@/store/tripMeta";
-import { cityLabel, type EditorCity, type EditorDay } from "@/types/editor";
+import type { EditorDay } from "@/types/editor";
+import { citySegments, cityShades } from "@/lib/tripRoute";
 import { TripSetupWizard } from "@/components/auth/TripSetupWizard";
 import { Countdown } from "./Countdown";
 import { RiseIn } from "@/components/ui/Motion";
-
-/** Consecutive days in one city become one segment of the route bar. */
-function citySegments(days: EditorDay[]) {
-  const out: { key: string; label: string; city: EditorCity; days: number }[] = [];
-  for (const day of days) {
-    const label = cityLabel(day);
-    const last = out[out.length - 1];
-    if (last && last.label === label) last.days += 1;
-    else out.push({ key: `${day.id}`, label, city: day.city, days: 1 });
-  }
-  return out;
-}
-
-/** Matcha, mint, ai-indigo, kincha gold, sakura, stone: readable on cream and in dark mode. */
-const SEGMENT_SHADES = ["#3f8f5e", "#adebb3", "#5b7fa6", "#c9a227", "#d9a5b3", "#8c857b"];
 
 export function TripMasthead({
   days,
@@ -43,12 +29,7 @@ export function TripMasthead({
   const [startOpen, setStartOpen] = useState(false);
 
   const segments = citySegments(days);
-  const shadeOf = new Map<string, string>();
-  for (const seg of segments) {
-    if (!shadeOf.has(seg.label)) {
-      shadeOf.set(seg.label, SEGMENT_SHADES[shadeOf.size % SEGMENT_SHADES.length]);
-    }
-  }
+  const shadeOf = cityShades(days);
   const length = tripLengthDays(startDate, endDate);
   const travellers =
     `${family.adults} ${family.adults === 1 ? "מבוגר" : "מבוגרים"}` +

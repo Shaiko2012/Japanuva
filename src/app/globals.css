@@ -1387,15 +1387,7 @@ input[type="range"].range {
 
 .leaflet-container {
   font-family: var(--font-heebo), sans-serif;
-  background: #eef1f6;
-}
-
-.dark .leaflet-container {
-  background: #1a1714;
-}
-
-.dark .leaflet-tile-pane {
-  filter: invert(0.9) hue-rotate(180deg) brightness(0.95) contrast(0.9) saturate(0.7);
+  background: var(--surface-tint);
 }
 
 .editor-map-shell {
@@ -1489,5 +1481,21 @@ input[type="range"].range {
 
   .link-nav:hover {
     transform: translateX(-3px);
+  }
+}
+
+/* Map tiles: OSM colours toned toward the sand palette; a dimmed inverted variant in dark mode. */
+.map-tiles {
+  filter: saturate(0.72) sepia(0.14) brightness(0.98);
+}
+
+.dark .map-tiles {
+  filter: invert(1) hue-rotate(180deg) brightness(0.88) contrast(0.92) saturate(0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaflet-fade-anim .leaflet-tile,
+  .leaflet-zoom-anim .leaflet-zoom-animated {
+    transition: none !important;
   }
 }
