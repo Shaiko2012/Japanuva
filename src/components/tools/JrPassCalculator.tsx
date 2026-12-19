@@ -7,13 +7,11 @@ import {
   JR_CITY_LABELS,
   fareForLeg,
   hasTableFare,
-  isJrCity,
   jrCities,
   jrPassFacts,
   jrPassPrices,
   officialLinks,
   type JrCity,
-  type JrLeg,
   type JrPassDuration,
 } from "@/data/tools";
 import { useFamilyStore } from "@/store/family";
@@ -25,9 +23,9 @@ import { KeypadField } from "@/components/ui/KeypadField";
 import { PageHeader, SectionHead } from "@/components/ui/PageHeader";
 import { softEase } from "@/lib/motion";
 import { Money, ShekelHint, useShekelFormat } from "@/components/ui/Money";
-import type { EditorDay } from "@/types/editor";
+import { legsFromItinerary, type RouteLeg } from "@/lib/jrLegs";
 
-type Leg = JrLeg & { date?: string };
+type Leg = RouteLeg;
 
 const DURATIONS: JrPassDuration[] = [7, 14, 21];
 
@@ -37,22 +35,6 @@ const exampleLegs: Leg[] = [
   { id: "leg-2", from: "Kyoto", to: "Osaka" },
   { id: "leg-3", from: "Osaka", to: "Tokyo" },
 ];
-
-/** Each change of city between consecutive days of the itinerary is one train ride. */
-function legsFromItinerary(days: EditorDay[]): Leg[] {
-  const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
-  const legs: Leg[] = [];
-  let prev: JrCity | null = null;
-  for (const day of sorted) {
-    if (!isJrCity(day.city)) continue;
-    const city = day.city;
-    if (prev && city !== prev) {
-      legs.push({ id: `it-${day.id}`, from: prev, to: city, date: day.date });
-    }
-    prev = city;
-  }
-  return legs;
-}
 
 function daySpan(legs: Leg[]): number | null {
   const dates = legs.map((l) => l.date).filter(Boolean) as string[];
@@ -174,7 +156,7 @@ export function JrPassCalculator() {
         lede="משווים את מחיר הכרטיס הארצי לסכום הכרטיסים הרגילים לנסיעות שאתם מתכננים, לכל המשפחה."
       />
 
-      <section aria-live="polite" className="border-y-2 border-rule-strong py-6 sm:py-8">
+      <section aria-live="polite" className="card card-mint relative overflow-hidden">
         <p className="t-label">התשובה לפי הנתונים שהזנתם</p>
         <AnimatePresence mode="wait">
           <motion.p
@@ -193,8 +175,8 @@ export function JrPassCalculator() {
         </p>
       </section>
 
-      <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
-        <section aria-labelledby="legs-title">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
+        <section aria-labelledby="legs-title" className="card">
           <SectionHead
             id="legs-title"
             title="הנסיעות הארוכות"
@@ -319,7 +301,7 @@ export function JrPassCalculator() {
           </details>
         </section>
 
-        <section aria-labelledby="compare-title">
+        <section aria-labelledby="compare-title" className="card lg:self-start">
           <SectionHead id="compare-title" title="השוואה לכל המשפחה" />
           <table className="table mt-3">
             <caption className="sr-only">עלות כרטיסים רגילים מול JR Pass</caption>

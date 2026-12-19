@@ -27,7 +27,7 @@ export function CurrencyConverter() {
   }
 
   return (
-    <section aria-labelledby="fx-title">
+    <section className="card" aria-labelledby="fx-title">
       <SectionHead
         as="h3"
         id="fx-title"

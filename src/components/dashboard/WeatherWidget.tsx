@@ -66,7 +66,7 @@ export function WeatherWidget() {
   const climate = data?.mode === "climate";
 
   return (
-    <section aria-labelledby="weather-title" aria-busy={state.status === "loading"}>
+    <section className="card" aria-labelledby="weather-title" aria-busy={state.status === "loading"}>
       <SectionHead
         as="h3"
         id="weather-title"

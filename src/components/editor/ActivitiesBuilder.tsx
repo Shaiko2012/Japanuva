@@ -458,7 +458,7 @@ export function ActivitiesBuilder() {
           </button>
         </div>
       ) : (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <DndContext id="day-activities" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext
             items={day.activities.map((a) => a.id)}
             strategy={verticalListSortingStrategy}

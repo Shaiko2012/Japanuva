@@ -25,7 +25,7 @@ export function Meter({
       ? "var(--moss)"
       : tone === "vermilion"
         ? "var(--vermilion)"
-        : "var(--ink)";
+        : "var(--mint-deep)";
 
   return (
     <div

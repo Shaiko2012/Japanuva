@@ -102,13 +102,13 @@ export function VjwGuide() {
         }
       />
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_17rem]">
-        <div className="space-y-10">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
+        <div className="space-y-6">
           {categories.map((category) => {
             const items = vjwChecklist.filter((item) => item.category === category);
             const doneHere = items.filter((item) => done[item.id]).length;
             return (
-              <section key={category} aria-labelledby={`vjw-${category}`}>
+              <section key={category} aria-labelledby={`vjw-${category}`} className="card">
                 <SectionHead
                   id={`vjw-${category}`}
                   title={category}
@@ -134,7 +134,7 @@ export function VjwGuide() {
           })}
         </div>
 
-        <aside className="lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:self-start">
+        <aside className="card card-mint lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:self-start">
           <p className="t-label">ההתקדמות שלכם</p>
           <p className="mt-2">
             <motion.span

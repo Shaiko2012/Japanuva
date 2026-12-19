@@ -117,7 +117,7 @@ function StopRow({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn("bg-paper", isDragging && "relative z-10 shadow-[var(--shadow-overlay)]")}
+      className={cn("rounded-xl bg-surface", isDragging && "relative z-10 shadow-[var(--shadow-overlay)]")}
     >
       <div className="grid grid-cols-[2rem_4.25rem_minmax(0,1fr)_auto] items-center gap-x-2 py-3">
         <button
@@ -383,8 +383,8 @@ export function DayRoutePlanner() {
         </p>
       )}
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <section aria-labelledby="stops-title">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <section aria-labelledby="stops-title" className="card">
           <div className="section-head">
             <h2 id="stops-title" className="t-h2">
               התחנות
@@ -392,7 +392,7 @@ export function DayRoutePlanner() {
             <span className="t-meta">{stops.length} תחנות</span>
           </div>
 
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+          <DndContext id="day-route-stops" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={stops.map((s) => s.id)} strategy={verticalListSortingStrategy}>
               <ol className="mt-2">
                 {stops.map((stop, index) => (
@@ -429,7 +429,7 @@ export function DayRoutePlanner() {
           </div>
         </section>
 
-        <aside className="space-y-6">
+        <aside className="card card-tint space-y-6 lg:self-start">
           <div>
             <label className="field-label" htmlFor="transit-mode">
               אמצעי תחבורה

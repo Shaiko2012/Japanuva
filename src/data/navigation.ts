@@ -12,16 +12,16 @@ export interface NavSection {
 }
 
 export const navSections: NavSection[] = [
-  { id: "overview", label: "סקירה", href: "/" },
+  { id: "overview", label: "הטיול", href: "/" },
   { id: "itinerary", label: "מסלול", href: "/itinerary" },
   {
     id: "transport",
     label: "תחבורה",
     href: "/transit",
     pages: [
-      { href: "/transit", label: "מהשדה ו־Suica" },
+      { href: "/transit", label: "שדה תעופה ו־Suica" },
       { href: "/jr-pass", label: "JR Pass" },
-      { href: "/day-route", label: "נסיעות ביום" },
+      { href: "/day-route", label: "תכנון יום" },
     ],
   },
   {

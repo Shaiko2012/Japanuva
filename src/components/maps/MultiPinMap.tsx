@@ -18,7 +18,7 @@ import "leaflet/dist/leaflet.css";
 
 const TOKYO: [number, number] = [35.68, 139.76];
 
-/** Hotels: ink squares. Activities: vermilion dots. Both ringed in paper for legibility on tiles. */
+/** Hotels: deep-green squares. Activities: vermilion dots. Both ringed in white so they read on light and dark tiles. */
 function markerIcon(_color: string, kind: TripPin["kind"]) {
   const hotel = kind === "hotel";
   const size = hotel ? 18 : 16;
@@ -27,8 +27,8 @@ function markerIcon(_color: string, kind: TripPin["kind"]) {
     html: `<div style="
       width:${size}px;height:${size}px;
       border-radius:${hotel ? "2px" : "999px"};
-      background:${hotel ? "#1f1d1a" : "#b8432f"};
-      border:3px solid #fbf8f2;
+      background:${hotel ? "#23704a" : "#c2563f"};
+      border:3px solid #ffffff;
       box-shadow:0 1px 4px rgba(31,29,26,.45);
     "></div>`,
     iconSize: [size, size],

@@ -20,8 +20,8 @@ export function TripCosts({ days, isEmpty = false }: { days: EditorDay[]; isEmpt
   ];
 
   return (
-    <section aria-labelledby="costs-title">
-      <SectionHead as="h3" id="costs-title" title="עלות משוערת" meta="לפי המסלול" />
+    <section className="card" aria-labelledby="costs-title">
+      <SectionHead as="h3" id="costs-title" title="תקציב משוער" meta="לפי מה שהוזן במסלול" />
 
       {isEmpty || cost.total === 0 ? (
         <p className="text-sm leading-6 text-ink-soft">
@@ -30,7 +30,7 @@ export function TripCosts({ days, isEmpty = false }: { days: EditorDay[]; isEmpt
         </p>
       ) : (
         <>
-          <p className="t-num text-[2.5rem] leading-none" dir="ltr">
+          <p className="t-num text-[2.75rem] font-bold leading-none" dir="ltr">
             ₪{formatNumber(ils)}
           </p>
           <p className="t-meta mt-2 tabular">
@@ -52,7 +52,7 @@ export function TripCosts({ days, isEmpty = false }: { days: EditorDay[]; isEmpt
             ))}
           </dl>
           <p className="t-meta mt-4 leading-5">
-            סכום הערכים שהוזנו בכל יום. לא כולל טיסות ונסיעות בין ערים.
+            לינה, כרטיסים ואוכל שהוזנו בימי המסלול. לא כולל טיסות ורכבות בין ערים.
           </p>
         </>
       )}

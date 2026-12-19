@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useItineraryEditor } from "@/store/itineraryEditor";
 import { EditorMapPanel } from "./EditorMapPanel";
 import { ItineraryEditorPanel } from "./ItineraryEditorPanel";
 import { useHydrated } from "@/hooks/useHydrated";
@@ -10,6 +11,15 @@ type MobilePane = "list" | "map";
 export function TripEditor() {
   const hydrated = useHydrated();
   const [mobilePane, setMobilePane] = useState<MobilePane>("list");
+
+  // Deep link from the overview: /itinerary?day=<id> opens that day.
+  useEffect(() => {
+    if (!hydrated) return;
+    const dayId = new URLSearchParams(window.location.search).get("day");
+    if (!dayId) return;
+    const { days, selectDay } = useItineraryEditor.getState();
+    if (days.some((d) => d.id === dayId)) selectDay(dayId);
+  }, [hydrated]);
 
   if (!hydrated) {
     return (
@@ -21,7 +31,7 @@ export function TripEditor() {
 
   return (
     <div className="mt-4 sm:mt-6">
-      <div role="tablist" aria-label="תצוגת המסלול" className="tabs mb-0 md:hidden">
+      <div role="tablist" aria-label="תצוגת המסלול" className="tabs mb-3 md:hidden">
         {(
           [
             { id: "list", label: "ימים" },

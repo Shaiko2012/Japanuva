@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Heebo, Nunito, Quicksand } from "next/font/google";
+import { Heebo, Quicksand, Rubik } from "next/font/google";
 import { AppShell } from "@/components/layout/AppShell";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
@@ -8,18 +8,21 @@ import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
 import "./globals.css";
 
+/** Body text: Heebo reads cleanly in Hebrew and Latin at small sizes. */
 const heebo = Heebo({
   variable: "--font-heebo",
   subsets: ["hebrew", "latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
 });
 
-const nunito = Nunito({
-  variable: "--font-nunito",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+/** Headings: Rubik's soft corners echo the rounded wordmark and support Hebrew. */
+const rubik = Rubik({
+  variable: "--font-rubik",
+  subsets: ["hebrew", "latin"],
+  weight: ["500", "600", "700"],
 });
 
+/** Wordmark and large numerals only. */
 const quicksand = Quicksand({
   variable: "--font-quicksand",
   subsets: ["latin"],
@@ -60,8 +63,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FAF8F2" },
-    { media: "(prefers-color-scheme: dark)", color: "#1A1714" },
+    { media: "(prefers-color-scheme: light)", color: "#FAF7F0" },
+    { media: "(prefers-color-scheme: dark)", color: "#161513" },
   ],
   colorScheme: "light dark",
   width: "device-width",
@@ -78,7 +81,7 @@ export default function RootLayout({
     <html
       lang="he"
       dir="rtl"
-      className={`${heebo.variable} ${nunito.variable} ${quicksand.variable} h-full antialiased`}
+      className={`${heebo.variable} ${rubik.variable} ${quicksand.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full font-sans">

@@ -97,6 +97,7 @@ function beforeAria(
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/** Trip countdown, laid out to sit inside the hero's mint sun disc. */
 export function Countdown() {
   const startDate = useTripMetaStore((s) => s.startDate);
   const endDate = useTripMetaStore((s) => s.endDate);
@@ -110,24 +111,24 @@ export function Countdown() {
   const phase = computePhase(startDate, endDate, now);
 
   if (phase.kind === "invalid") {
-    return <p className="t-meta">הגדירו תאריך יציאה כדי לראות ספירה לאחור.</p>;
+    return <p className="px-6 text-center text-sm font-semibold">בחרו תאריך יציאה</p>;
   }
 
   if (phase.kind === "during") {
     return (
-      <div suppressHydrationWarning>
-        <p className="t-num text-[clamp(3.5rem,2.5rem+4vw,6rem)] leading-[0.9]">
+      <div className="text-center" suppressHydrationWarning>
+        <p className="text-xs font-bold">יום בטיול</p>
+        <p className="t-num mt-1 text-[clamp(3rem,2.2rem+3vw,4.5rem)] font-bold leading-[0.9]">
           <CountUp value={phase.day} />
-          <span className="font-sans text-xl text-muted"> / {phase.total}</span>
         </p>
-        <p className="mt-2 font-semibold">ימים בטיול</p>
+        <p className="mt-1 text-sm font-semibold opacity-75">מתוך {phase.total}</p>
       </div>
     );
   }
 
   if (phase.kind === "after") {
     return (
-      <p className="t-h2" suppressHydrationWarning>
+      <p className="px-6 text-center text-lg font-bold" suppressHydrationWarning>
         הטיול הסתיים
       </p>
     );
@@ -141,22 +142,24 @@ export function Countdown() {
       role="timer"
       aria-label={beforeAria(phase.days, phase.hours, phase.minutes, phase.today)}
       suppressHydrationWarning
-      className="lg:text-end"
+      className="text-center"
     >
       {imminent ? (
-        <p className="t-num text-[clamp(2.5rem,1.75rem+3vw,4.5rem)] leading-[0.9] text-vermilion">
+        <p className="t-num text-[clamp(1.6rem,1.2rem+1.6vw,2.4rem)] font-bold leading-none">
           <span aria-hidden="true">
             <FlipDigits value={clock} />
           </span>
         </p>
       ) : (
-        <p className="t-num text-[clamp(3.75rem,2.5rem+5vw,7rem)] leading-[0.85] text-vermilion">
+        <p className="t-num text-[clamp(2.6rem,1.8rem+3.4vw,4.75rem)] font-bold leading-[0.85]">
           <CountUp value={phase.days} />
         </p>
       )}
-      <p className="mt-3 font-semibold">{beforeLabel(phase.days, phase.today)}</p>
+      <p className="mt-1.5 px-2 text-xs font-bold leading-tight sm:mt-2 sm:text-sm">
+        {beforeLabel(phase.days, phase.today)}
+      </p>
       {!imminent && (
-        <p className="t-meta mt-1" aria-hidden="true">
+        <p className="mt-1 hidden text-xs font-semibold opacity-70 sm:block" aria-hidden="true">
           <FlipDigits value={clock} />
         </p>
       )}

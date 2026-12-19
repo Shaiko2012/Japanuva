@@ -32,7 +32,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             מחירים, זמני נסיעה ונתוני מזג אוויר באתר הם אומדנים לתכנון בלבד.
             לפני הזמנה בדקו מול המקור הרשמי.
           </p>
-          <p dir="ltr" className="font-[family-name:var(--font-quicksand)] font-bold">
+          <p dir="ltr" className="flex items-center gap-2 font-[family-name:var(--font-brand)] font-bold text-foreground">
+            <span className="h-2.5 w-2.5 rounded-full bg-mint" aria-hidden />
             Japanuva
           </p>
         </div>

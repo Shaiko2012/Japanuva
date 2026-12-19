@@ -29,10 +29,11 @@ export function stopMapsPoint(stop: RouteStop) {
   };
 }
 
+/** Fixed ids: this runs during the server render too, so random ids would break hydration. */
 export function createEmptyDayRouteStops(): RouteStop[] {
   return [
-    createStop({ name: "", address: "", arriveBy: "09:00" }),
-    createStop({ name: "", address: "", arriveBy: "12:00" }),
+    createStop({ id: "first-stop", name: "", address: "", arriveBy: "09:00" }),
+    createStop({ id: "second-stop", name: "", address: "", arriveBy: "12:00" }),
   ];
 }
 

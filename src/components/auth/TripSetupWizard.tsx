@@ -15,6 +15,8 @@ interface TripSetupWizardProps {
   onFinished: () => void;
   /** If true, user can dismiss without completing (edit mode). */
   allowSkip?: boolean;
+  /** Start a fresh personal itinerary on finish. Defaults to true when the wizard cannot be skipped. */
+  startsPersonalTrip?: boolean;
   title?: string;
 }
 
@@ -25,6 +27,7 @@ export function TripSetupWizard({
   onClose,
   onFinished,
   allowSkip = false,
+  startsPersonalTrip,
   title = "לפני שמתחילים: פרטי הטיול",
 }: TripSetupWizardProps) {
   const family = useFamilyStore((s) => s.family);
@@ -59,7 +62,7 @@ export function TripSetupWizard({
   function finish() {
     setDates(draftStart, draftEnd);
     completeOnboarding();
-    if (!allowSkip) {
+    if (startsPersonalTrip ?? !allowSkip) {
       useItineraryEditor.getState().resetToEmpty(draftStart);
       useTripMetaStore.getState().markPersonalAccount();
     }

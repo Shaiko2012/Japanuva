@@ -117,6 +117,9 @@ export const officialLinks = {
   nex: "https://www.jreast.co.jp/multi/en/nex/",
   skyliner: "https://www.keisei.co.jp/keisei/tetudou/skyliner/us/",
   limousine: "https://www.limousinebus.co.jp/en/",
+  haneda: "https://tokyo-haneda.com/en/access/",
+  keikyu: "https://www.haneda-tokyo-access.com/en/",
+  monorail: "https://www.tokyo-monorail.co.jp/english/",
   mofaVisa: "https://www.mofa.go.jp/j_info/visit/visa/",
 } as const;
 
@@ -143,9 +146,64 @@ export const suicaSteps = [
   },
 ];
 
-export const airportOptions = [
+export type AirportCode = "NRT" | "HND";
+
+export const airports: Record<AirportCode, { name: string; detail: string; href: string }> = {
+  NRT: {
+    name: "Narita",
+    detail: "רחוק יותר מהעיר: כשעה ברכבת עד מרכז טוקיו.",
+    href: officialLinks.narita,
+  },
+  HND: {
+    name: "Haneda",
+    detail: "קרוב למרכז טוקיו, כ־20-40 דקות למרבית המלונות.",
+    href: officialLinks.haneda,
+  },
+};
+
+export const airportOptions: {
+  id: string;
+  airport: AirportCode;
+  name: string;
+  destination: string;
+  minutes: string;
+  approxJpy: number;
+  note: string;
+  href: string;
+}[] = [
+  {
+    id: "hnd-keikyu",
+    airport: "HND",
+    name: "Keikyu Line",
+    destination: "Shinagawa, ומשם JR לכל העיר",
+    minutes: "כ־15-20",
+    approxJpy: 330,
+    note: "הזול והמהיר לדרום ולמרכז העיר. חלק מהרכבות ממשיכות ישירות לקו Asakusa.",
+    href: officialLinks.keikyu,
+  },
+  {
+    id: "hnd-monorail",
+    airport: "HND",
+    name: "Tokyo Monorail",
+    destination: "Hamamatsucho, ומשם JR",
+    minutes: "כ־15-25",
+    approxJpy: 520,
+    note: "נוח למלונות לאורך קו JR Yamanote. נוף יפה על המפרץ בדרך.",
+    href: officialLinks.monorail,
+  },
+  {
+    id: "hnd-bus",
+    airport: "HND",
+    name: "Airport Limousine Bus",
+    destination: "מלונות ותחנות מרכזיות",
+    minutes: "35-75, לפי התנועה",
+    approxJpy: 1400,
+    note: "בלי החלפות ובלי לסחוב מזוודות במדרגות. זמן הנסיעה תלוי בפקקים.",
+    href: officialLinks.limousine,
+  },
   {
     id: "nrt-skyliner",
+    airport: "NRT",
     name: "Keisei Skyliner",
     destination: "Ueno ו־Nippori",
     minutes: "כ־40",
@@ -155,6 +213,7 @@ export const airportOptions = [
   },
   {
     id: "nrt-nex",
+    airport: "NRT",
     name: "Narita Express (N'EX)",
     destination: "Tokyo, Shinjuku, Shibuya",
     minutes: "כ־55 עד Tokyo",
@@ -164,6 +223,7 @@ export const airportOptions = [
   },
   {
     id: "nrt-bus",
+    airport: "NRT",
     name: "Airport Limousine Bus",
     destination: "מלונות ותחנות מרכזיות",
     minutes: "70-120, לפי התנועה",
@@ -243,6 +303,7 @@ export const prepTimeline = [
     when: "חודשיים־שלושה לפני",
     items: [
       {
+        id: "entry-rules",
         title: "לבדוק את דרישות הכניסה",
         body: "תוקף הדרכון ודרישות הכניסה ליפן משתנים מעת לעת. בודקים באתר משרד החוץ של יפן או בשגרירות לפני שמזמינים.",
         href: officialLinks.mofaVisa,
@@ -250,12 +311,14 @@ export const prepTimeline = [
         external: true,
       },
       {
+        id: "lodging",
         title: "לסגור לינה לכל הלילות",
         body: "מלונות משפחתיים בטוקיו ובקיוטו מתמלאים מוקדם, בעיקר בעונת השלכת. סמנו במסלול מה כבר שמור.",
         href: "/itinerary",
         hrefLabel: "למסלול",
       },
       {
+        id: "jr-pass",
         title: "להחליט על JR Pass",
         body: "הכרטיס משתלם רק כשיש כמה נסיעות ארוכות. בודקים לפי המסלול שלכם, לא לפי כלל אצבע.",
         href: "/jr-pass",
@@ -268,18 +331,21 @@ export const prepTimeline = [
     when: "שבועיים לפני",
     items: [
       {
+        id: "vjw",
         title: "Visit Japan Web",
         body: "ממלאים את פרטי ההגירה והמכס לכל נוסע, ושומרים את קודי ה־QR בטלפון.",
         href: "/vjw",
         hrefLabel: "לרשימת השלבים",
       },
       {
+        id: "airport",
         title: "לתכנן את הדרך מהשדה",
         body: "בוחרים רכבת או אוטובוס לפי מיקום המלון הראשון והשעה שבה נוחתים.",
         href: "/transit",
         hrefLabel: "להשוואה",
       },
       {
+        id: "tickets",
         title: "לשריין אטרקציות עם כרטיסים מראש",
         body: "חלק מהמקומות, כמו teamLab ומוזיאון ג׳יבלי, נמכרים מראש לתאריך ושעה. סמנו במסלול אילו פעילויות דורשות שריון.",
         href: "/itinerary",
@@ -292,18 +358,21 @@ export const prepTimeline = [
     when: "בזמן הטיול",
     items: [
       {
+        id: "suica",
         title: "Suica לכל נוסע",
         body: "כרטיס נטען אחד לכל אחד, כולל כרטיס ילד לגילאי 6-11.",
         href: "/transit",
         hrefLabel: "איך מנפיקים",
       },
       {
+        id: "luggage",
         title: "לשלוח מזוודות בין ערים",
         body: "שולחים מהמלון ערב לפני המעבר ונוסעים ברכבת עם תיק קטן. לשדה התעופה שולחים יומיים־שלושה לפני הטיסה.",
         href: "/luggage",
         hrefLabel: "לאומדן",
       },
       {
+        id: "slack",
         title: "להשאיר מרווח ביום",
         body: "עם ילדים, שתי אטרקציות גדולות ביום הן בדרך כלל המקסימום. כדאי להשאיר חצי יום פנוי לגשם או לעייפות.",
         href: "/day-route",

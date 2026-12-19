@@ -3,11 +3,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
+import { House, ListChecks, Route, TrainFront, type LucideIcon } from "lucide-react";
 import { navSections, sectionForPath } from "@/data/navigation";
 import { tripMeta } from "@/data/trip";
 import { AuthButton } from "@/components/auth/AuthButton";
 import { ThemeToggle } from "./ThemeToggle";
 import { InkPill, useSlidingPill } from "@/hooks/useSlidingPill";
+import type { NavSection } from "@/data/navigation";
+
+const SECTION_ICONS: Record<NavSection["id"], LucideIcon> = {
+  overview: House,
+  itinerary: Route,
+  transport: TrainFront,
+  prep: ListChecks,
+};
 
 function Wordmark() {
   const reduce = useReducedMotion();
@@ -19,11 +28,12 @@ function Wordmark() {
     >
       <motion.span
         dir="ltr"
-        className="inline-block font-[family-name:var(--font-quicksand)] text-[1.4rem] font-bold leading-none tracking-[-0.02em]"
+        className="inline-flex items-center gap-2 font-[family-name:var(--font-brand)] text-[1.4rem] font-bold leading-none tracking-[-0.02em]"
         whileHover={reduce ? undefined : { scale: 1.06, rotate: -3 }}
         whileTap={reduce ? undefined : { scale: 0.96 }}
         transition={{ type: "spring", stiffness: 420, damping: 22 }}
       >
+        <span aria-hidden className="sun-disc h-5 w-5 shadow-none" />
         Japanuva
       </motion.span>
       <span className="hidden border-s border-border ps-3 text-[0.8125rem] leading-none text-muted lg:inline">
@@ -36,11 +46,16 @@ function Wordmark() {
 export function Navbar() {
   const pathname = usePathname();
   const current = sectionForPath(pathname);
-  const desktop = useSlidingPill(current.id);
-  const mobile = useSlidingPill(
-    current.id,
-    "[aria-current='page'] span.relative.inline-flex",
-  );
+  const {
+    listRef: desktopListRef,
+    pill: desktopPill,
+    reduce: desktopReduce,
+  } = useSlidingPill(current.id);
+  const {
+    listRef: mobileListRef,
+    pill: mobilePill,
+    reduce: mobileReduce,
+  } = useSlidingPill(current.id, "[aria-current='page'] .nav-indicator");
 
   return (
     <>
@@ -54,8 +69,8 @@ export function Navbar() {
           </div>
 
           <nav aria-label="ניווט ראשי" className="hidden items-center md:flex">
-            <ul ref={desktop.listRef} className="nav-pill-shell flex items-stretch">
-              <InkPill box={desktop.pill} reduce={desktop.reduce} />
+            <ul ref={desktopListRef} className="nav-pill-shell flex items-stretch">
+              <InkPill box={desktopPill} reduce={desktopReduce} />
               {navSections.map((section) => {
                 const active = section.id === current.id;
                 return (
@@ -63,7 +78,7 @@ export function Navbar() {
                     <Link
                       href={section.href}
                       aria-current={active ? "page" : undefined}
-                      className="relative flex items-center px-3.5 text-[0.9375rem] font-bold transition-colors"
+                      className="relative flex min-h-9 items-center rounded-full px-4 text-[0.9375rem] font-semibold transition-colors"
                     >
                       <span
                         className={
@@ -94,28 +109,30 @@ export function Navbar() {
         className="nav-chrome fixed inset-x-0 bottom-0 z-50 overflow-hidden border-t md:hidden"
         style={{ paddingBottom: "var(--safe-bottom)" }}
       >
-        <ul ref={mobile.listRef} className="relative grid h-[var(--tabbar-h)] grid-cols-4 px-1.5">
-          <InkPill box={mobile.pill} reduce={mobile.reduce} />
+        <ul ref={mobileListRef} className="relative grid h-[var(--tabbar-h)] grid-cols-4 px-1.5">
+          <InkPill box={mobilePill} reduce={mobileReduce} />
           {navSections.map((section) => {
             const active = section.id === current.id;
+            const Icon = SECTION_ICONS[section.id];
             return (
-              <li key={section.id} className="relative z-10 flex items-center justify-center">
+              <li key={section.id} className="relative z-10 flex">
                 <Link
                   href={section.href}
                   aria-current={active ? "page" : undefined}
-                  className="flex h-full w-full items-center justify-center text-[0.9375rem] font-bold"
+                  className={
+                    "flex w-full flex-col items-center justify-center gap-0.5 text-[0.75rem] font-semibold " +
+                    (active ? "text-foreground" : "text-muted")
+                  }
                 >
-                  <span className="relative inline-flex items-center px-3 py-1">
-                    <span
-                      className={
-                        active
-                          ? "text-[#0a0a0a]"
-                          : "text-muted dark:text-[#f5f0e8]/80"
-                      }
-                    >
-                      {section.label}
-                    </span>
+                  <span
+                    className={
+                      "nav-indicator flex h-7 w-14 items-center justify-center rounded-full " +
+                      (active ? "text-[#10261a]" : "")
+                    }
+                  >
+                    <Icon className="h-[1.15rem] w-[1.15rem]" strokeWidth={active ? 2.4 : 2} aria-hidden />
                   </span>
+                  {section.label}
                 </Link>
               </li>
             );

@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { luggageRoutes, luggageSizes, officialLinks } from "@/data/tools";
-import { useExchangeRate } from "@/hooks/useExchangeRate";
-import { formatNumber, cn } from "@/lib/utils";
+import { formatNumber } from "@/lib/utils";
+import { useShekelFormat } from "@/components/ui/Money";
 import { KeypadField } from "@/components/ui/KeypadField";
 import { PageHeader, SectionHead } from "@/components/ui/PageHeader";
 
@@ -17,7 +17,7 @@ export function LuggageEstimator() {
   const [routeId, setRouteId] = useState(luggageRoutes[0].id);
   const [sizeId, setSizeId] = useState<SizeId>("large");
   const [bags, setBags] = useState(3);
-  const { rate } = useExchangeRate();
+  const shekels = useShekelFormat();
 
   const route = luggageRoutes.find((r) => r.id === routeId) ?? luggageRoutes[0];
   const size = luggageSizes.find((s) => s.id === sizeId) ?? luggageSizes[0];
@@ -32,9 +32,9 @@ export function LuggageEstimator() {
         lede="ביפן נהוג לשלוח את המזוודות מהמלון למלון הבא או לשדה, ולנסוע ברכבת עם תיק קטן. השירות נקרא Takkyubin ומוזמן בדלפק הקבלה."
       />
 
-      <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <form className="space-y-10" onSubmit={(e) => e.preventDefault()}>
-          <fieldset>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
+          <fieldset className="card">
             <legend className="section-head w-full">
               <span className="t-h2">מאיפה לאן</span>
             </legend>
@@ -64,7 +64,7 @@ export function LuggageEstimator() {
             </div>
           </fieldset>
 
-          <fieldset>
+          <fieldset className="card">
             <legend className="section-head w-full">
               <span className="t-h2">המזוודות</span>
             </legend>
@@ -99,15 +99,17 @@ export function LuggageEstimator() {
           </fieldset>
         </form>
 
-        <aside className="lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:self-start">
+        <aside className="card card-mint lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:self-start">
           <SectionHead title="אומדן גס" as="h3" />
-          <p className="mt-3">
-            <span className="t-num text-5xl">¥{formatNumber(total)}</span>
+          <p className="mt-3" aria-live="polite">
+            <span className="t-num text-5xl" dir="ltr">
+              {shekels(total)}
+            </span>
           </p>
           <p className="t-meta mt-2 tabular">
-            ≈ ₪{formatNumber(Math.round(total / rate))} · ¥{formatNumber(perBag)} למזוודה
+            <bdi dir="ltr">¥{formatNumber(total)}</bdi> · <bdi dir="ltr">{shekels(perBag)}</bdi> למזוודה
           </p>
-          <dl className={cn("mt-6 space-y-2 border-t border-rule pt-4 text-sm")}>
+          <dl className="mt-6 space-y-2 border-t border-rule pt-4 text-sm">
             <div className="flex justify-between gap-3">
               <dt className="text-muted">מסלול</dt>
               <dd className="text-end">{route.to}</dd>

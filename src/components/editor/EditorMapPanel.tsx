@@ -37,13 +37,13 @@ export function EditorMapPanel({ className }: { className?: string }) {
         activePinId={activePinId}
         onSelectPin={(pin: TripPin) => setActivePinId(pin.id)}
       />
-      <div className="pointer-events-none absolute bottom-3 start-3 z-[3] flex gap-4 border border-rule bg-paper-raised px-3 py-1.5 text-[0.78rem] text-ink-soft">
+      <div className="pointer-events-none absolute bottom-3 start-3 z-[3] flex gap-4 rounded-full border border-border bg-surface/95 px-3.5 py-1.5 text-[0.78rem] text-ink-soft shadow-sm">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-[1px] bg-[#1f1d1a]" aria-hidden />
+          <span className="h-2.5 w-2.5 rounded-[2px] bg-[#23704a]" aria-hidden />
           לינה
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#b8432f]" aria-hidden />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#c2563f]" aria-hidden />
           פעילות
         </span>
         {pins.length === 0 && <span>עדיין אין מקומות עם מיקום</span>}

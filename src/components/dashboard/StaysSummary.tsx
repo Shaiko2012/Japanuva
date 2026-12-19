@@ -23,7 +23,7 @@ export function StaysSummary({ days, isDemo }: { days: EditorDay[]; isDemo: bool
   const nights = stays.reduce((n, s) => n + s.nights, 0);
 
   return (
-    <section aria-labelledby="stays-title">
+    <section className="card" aria-labelledby="stays-title">
       <SectionHead
         as="h3"
         id="stays-title"
