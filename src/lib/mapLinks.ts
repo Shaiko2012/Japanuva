@@ -29,3 +29,19 @@ export function navLinks(target: MapTarget) {
 
   return { google, apple: apple.toString(), waze: waze.toString() };
 }
+
+/**
+ * A link the family typed (ticket page, booking page) as a safe http(s) URL, or undefined.
+ * A bare domain gets https://; anything else, such as javascript:, is dropped.
+ */
+export function safeExternalUrl(raw: string | undefined): string | undefined {
+  const trimmed = raw?.trim();
+  if (!trimmed) return undefined;
+  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const url = new URL(withScheme);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}

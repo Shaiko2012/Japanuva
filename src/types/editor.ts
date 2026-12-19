@@ -57,6 +57,8 @@ export interface HotelInfo {
   notes?: string;
   lat?: number;
   lng?: number;
+  /** Google place id, when the hotel was picked from Google search. Enables hours, Japanese address and photos. */
+  placeId?: string;
 }
 
 export interface ActivityItem {
@@ -74,6 +76,10 @@ export interface ActivityItem {
   notes?: string;
   lat?: number;
   lng?: number;
+  /** Google place id, when picked from Google search. */
+  placeId?: string;
+  /** Ticket or booking page the family saved. */
+  ticketLink?: string;
 }
 
 export interface EditorDay {

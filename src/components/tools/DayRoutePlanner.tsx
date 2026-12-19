@@ -39,6 +39,27 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PageHeader } from "@/components/ui/PageHeader";
 import type { PlaceSearchResult } from "@/types/places";
 import { cn } from "@/lib/utils";
+import dynamic from "next/dynamic";
+import { useHydrated } from "@/hooks/useHydrated";
+import { useDayRoute } from "@/store/dayRoute";
+import { hoverProps, useMapHover } from "@/store/mapHover";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
+import type { MapStop } from "@/lib/dayStops";
+import type { LegTime } from "@/hooks/useLegTimes";
+
+const DayMap = dynamic(() => import("@/components/maps/DayMap").then((m) => m.DayMap), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full items-center justify-center bg-surface-tint text-sm text-muted" aria-busy="true">
+      טוען מפה…
+    </div>
+  ),
+});
+
+/** What the server renders and what shows until the saved plan is read: same ids every time. */
+const INITIAL_STOPS = createEmptyDayRouteStops();
+const routeStopId = (id: string) => `route-${id}`;
+const NO_LEGS: TransitLegEstimate[] = [];
 
 function routeKey(stops: RouteStop[], mode: TransitMode | "auto") {
   return (
@@ -112,14 +133,21 @@ function StopRow({
   }
 
   const label = stop.name.trim() || `תחנה ${index + 1}`;
+  const highlighted = useMapHover((s) => s.hoveredId === routeStopId(stop.id));
+  const located = stop.lat != null && stop.lng != null;
 
   return (
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn("rounded-xl bg-surface", isDragging && "relative z-10 shadow-[var(--shadow-overlay)]")}
+      {...hoverProps(routeStopId(stop.id))}
+      className={cn(
+        "rounded-xl bg-surface transition-colors",
+        highlighted && "bg-mint-wash",
+        isDragging && "relative z-10 shadow-[var(--shadow-overlay)]",
+      )}
     >
-      <div className="grid grid-cols-[2rem_4.25rem_minmax(0,1fr)_auto] items-center gap-x-2 py-3">
+      <div className="grid grid-cols-[2rem_1.75rem_4.25rem_minmax(0,1fr)_auto] items-center gap-x-2 py-3">
         <button
           type="button"
           className="flex h-11 w-8 cursor-grab touch-none items-center justify-center text-muted hover:text-ink"
@@ -129,6 +157,16 @@ function StopRow({
         >
           <GripVertical className="h-4 w-4" aria-hidden />
         </button>
+        <span
+          className={cn(
+            "flex h-6 w-6 items-center justify-center rounded-full t-num text-xs font-bold",
+            located ? "bg-[#c2563f] text-white" : "border border-dashed border-rule-strong text-muted",
+          )}
+          title={located ? undefined : "בלי מיקום במפה"}
+        >
+          <span className="sr-only">{located ? "מספר במפה " : "בלי מיקום, מספר "}</span>
+          {index + 1}
+        </span>
         <span className="t-num text-xl" dir="ltr">
           {stop.arriveBy || "--:--"}
         </span>
@@ -295,7 +333,12 @@ function LegRow({ leg, loading }: { leg?: TransitLegEstimate; loading: boolean }
 export function DayRoutePlanner() {
   const { user, loading: authLoading } = useAuth();
   const isPersonal = usePersonalTrip();
-  const [stops, setStops] = useState<RouteStop[]>(createEmptyDayRouteStops);
+  const hydrated = useHydrated();
+  const savedStops = useDayRoute((s) => s.stops);
+  const setSavedStops = useDayRoute((s) => s.setStops);
+  const [demoStops, setDemoStops] = useState<RouteStop[]>(demoDayRouteStops);
+  const hoveredId = useMapHover((s) => s.hoveredId);
+  const setHovered = useMapHover((s) => s.setHovered);
   const [modeOverride, setModeOverride] = useState<TransitMode | "auto">("auto");
   const [legResult, setLegResult] = useState<{ key: string; legs: TransitLegEstimate[] }>({
     key: "",
@@ -303,17 +346,13 @@ export function DayRoutePlanner() {
   });
 
   const audience = authLoading ? null : isPersonal || user ? "personal" : "demo";
-  const [appliedAudience, setAppliedAudience] = useState<string | null>(null);
-  if (audience && audience !== appliedAudience) {
-    setAppliedAudience(audience);
-    setStops((prev) =>
-      audience === "demo"
-        ? demoDayRouteStops
-        : isDemoDayRouteStops(prev)
-          ? createEmptyDayRouteStops()
-          : prev,
-    );
-  }
+  // Visitors see a demo day that is not saved; a family's own plan is kept on this device.
+  const stops =
+    audience === "demo" ? demoStops : audience === "personal" && hydrated ? savedStops : INITIAL_STOPS;
+  const setStops = (next: RouteStop[] | ((prev: RouteStop[]) => RouteStop[])) => {
+    if (audience === "demo") setDemoStops(next);
+    else if (audience === "personal") setSavedStops(next);
+  };
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -321,7 +360,7 @@ export function DayRoutePlanner() {
   );
 
   const legKey = routeKey(stops, modeOverride);
-  const legs = stops.length >= 2 ? legResult.legs : [];
+  const legs = stops.length >= 2 ? legResult.legs : NO_LEGS;
   const loadingLegs = stops.length >= 2 && legResult.key !== legKey;
 
   useEffect(() => {
@@ -348,6 +387,44 @@ export function DayRoutePlanner() {
     () => buildMapsDayRouteUrl(stops.map(stopMapsPoint), "transit"),
     [stops],
   );
+  const mapStops = useMemo<MapStop[]>(
+    () =>
+      stops.flatMap((s, i) =>
+        s.lat != null && s.lng != null
+          ? [
+              {
+                id: routeStopId(s.id),
+                kind: "stop" as const,
+                order: i + 1,
+                name: s.name.trim() || s.searchName || `תחנה ${i + 1}`,
+                address: s.address && !isBareCoordQuery(s.address) ? s.address : undefined,
+                lat: s.lat,
+                lng: s.lng,
+              },
+            ]
+          : [],
+      ),
+    [stops],
+  );
+  const mapLegs = useMemo<LegTime[]>(
+    () =>
+      legs.flatMap((leg, i) => {
+        const a = stops[i];
+        const b = stops[i + 1];
+        if (!a || !b || (leg.source !== "google" && leg.source !== "estimate") || !(leg.durationMinutes > 0)) {
+          return [];
+        }
+        return [
+          {
+            fromId: routeStopId(a.id),
+            toId: routeStopId(b.id),
+            minutes: leg.durationMinutes,
+            source: leg.source === "google" ? ("google" as const) : ("estimate" as const),
+          },
+        ];
+      }),
+    [legs, stops],
+  );
   const namedStops = stops.filter((s) => s.name.trim() || s.address.trim()).length;
   const demo = !isPersonal && !user && isDemoDayRouteStops(stops);
 
@@ -366,7 +443,7 @@ export function DayRoutePlanner() {
       <PageHeader
         kicker="תחבורה"
         title="נסיעות ביום אחד"
-        lede="רושמים את התחנות של היום לפי הסדר, ומקבלים את הנסיעה בין כל שתיים. התכנון הזה לא נשמר במסלול הראשי."
+        lede="רושמים את התחנות של היום לפי הסדר, ומקבלים את הנסיעה בין כל שתיים. התכנון נשמר במכשיר הזה, בנפרד מהמסלול הראשי."
         actions={
           namedStops >= 2 ? (
             <a href={fullDayMapsUrl} target="_blank" rel="noreferrer" className="btn btn-primary">
@@ -383,7 +460,7 @@ export function DayRoutePlanner() {
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <section aria-labelledby="stops-title" className="card">
           <div className="section-head">
             <h2 id="stops-title" className="t-h2">
@@ -429,7 +506,32 @@ export function DayRoutePlanner() {
           </div>
         </section>
 
-        <aside className="card card-tint space-y-6 lg:self-start">
+        <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
+          <section aria-labelledby="route-map-title" className="card overflow-hidden p-0">
+            <h2 id="route-map-title" className="sr-only">
+              מפת התחנות
+            </h2>
+            <div className="editor-map-shell relative isolate h-[min(55vh,22rem)] lg:h-[24rem]">
+              <ErrorBoundary
+                fallback={
+                  <div className="flex h-full items-center justify-center bg-surface-tint p-6 text-center text-sm">
+                    המפה לא נטענה. רשימת התחנות מציגה את כל המידע.
+                  </div>
+                }
+              >
+                <DayMap stops={mapStops} legs={mapLegs} hoveredId={hoveredId} onHover={setHovered} />
+              </ErrorBoundary>
+            </div>
+            <p className="px-4 py-2.5 text-xs leading-5 text-muted">
+              {mapStops.length === 0
+                ? "תחנות עם מיקום יופיעו כאן, ממוספרות לפי הסדר."
+                : mapStops.length < stops.length
+                  ? `${stops.length - mapStops.length} תחנות עדיין בלי מיקום ולכן לא במפה.`
+                  : "המספרים במפה הם סדר התחנות ברשימה."}
+              {mapLegs.some((l) => l.source === "estimate") && " ≈ זמן נסיעה משוער לפי מרחק (הערכה)."}
+            </p>
+          </section>
+          <div className="card card-tint space-y-6">
           <div>
             <label className="field-label" htmlFor="transit-mode">
               אמצעי תחבורה
@@ -455,6 +557,7 @@ export function DayRoutePlanner() {
           <div className="note-quiet text-sm leading-6">
             עם ילדים כדאי לתכנן עד שלוש־ארבע תחנות ביום, ולהוסיף כחצי שעה לכל מעבר בתחנות
             הגדולות.
+          </div>
           </div>
         </aside>
       </div>

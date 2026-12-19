@@ -9,6 +9,10 @@ import {
 } from "@/store/itineraryEditor";
 import { HOTEL_STATUS_LABELS, type HotelInfo, type HotelStatus } from "@/types/editor";
 import { PlaceSearchPicker } from "@/components/maps/PlaceSearchPicker";
+import { hotelStopId } from "@/lib/dayStops";
+import { safeExternalUrl } from "@/lib/mapLinks";
+import { cn } from "@/lib/utils";
+import { hoverProps, useMapHover } from "@/store/mapHover";
 import { DateField } from "@/components/ui/DateField";
 import { KeypadField } from "@/components/ui/KeypadField";
 import { Dialog } from "@/components/ui/Dialog";
@@ -40,9 +44,7 @@ function emptyHotel(date: string, checkOut: string): Partial<HotelInfo> {
 }
 
 function listingHref(url: string) {
-  const trimmed = url.trim();
-  if (!trimmed) return undefined;
-  return trimmed.startsWith("http") ? trimmed : `https://${trimmed}`;
+  return safeExternalUrl(url);
 }
 
 function isAirbnbUrl(raw: string) {
@@ -70,8 +72,10 @@ export function AccommodationManager() {
   const [draft, setDraft] = useState<HotelInfo | null>(null);
   const [resolving, setResolving] = useState(false);
   const [resolveError, setResolveError] = useState<string | null>(null);
+  const hoveredId = useMapHover((s) => s.hoveredId);
 
   if (!day) return null;
+  const hotelHighlighted = hoveredId === hotelStopId(day.id);
   const hasHotel = Boolean(day.hotel.name.trim());
   const mapsHref = hotelMapsUrl(day.hotel);
   const stayHref = listingHref(day.hotel.bookingLink ?? "");
@@ -144,6 +148,7 @@ export function AccommodationManager() {
         }),
         lat,
         lng,
+        placeId: undefined,
       });
     } finally {
       setResolving(false);
@@ -157,7 +162,13 @@ export function AccommodationManager() {
       </h3>
 
       {hasHotel ? (
-        <div className="flex items-stretch border-y border-rule">
+        <div
+          {...hoverProps(hotelStopId(day.id))}
+          className={cn(
+            "flex items-stretch border-y border-rule transition-colors",
+            hotelHighlighted && "bg-mint-wash",
+          )}
+        >
           <button
             type="button"
             onClick={openDialog}
@@ -252,6 +263,7 @@ export function AccommodationManager() {
                   mapsLink: place.mapsLink,
                   lat: place.lat,
                   lng: place.lng,
+                  placeId: place.placeId,
                 })
               }
             />

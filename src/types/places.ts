@@ -4,6 +4,8 @@ export interface PlaceSearchResult {
   lat: number;
   lng: number;
   mapsLink: string;
+  /** Present for Google results. */
+  placeId?: string;
 }
 
 export interface PlaceAutocompletePrediction {

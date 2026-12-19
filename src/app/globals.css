@@ -1499,3 +1499,35 @@ input[type="range"].range {
     transition: none !important;
   }
 }
+
+/* Travel time between two stops, drawn at the midpoint of the leg. */
+.day-leg-label span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  font: 600 0.72rem/1.4 var(--font-heebo), sans-serif;
+  box-shadow: 0 1px 4px rgba(20, 18, 16, 0.15);
+  direction: rtl;
+}
+
+.leaflet-marker-icon:focus-visible {
+  outline: 3px solid var(--mint-deep);
+  outline-offset: 3px;
+  border-radius: 999px;
+}
+
+.leaflet-popup-content {
+  margin: 0.9rem 1rem;
+  font-family: var(--font-heebo), sans-serif;
+}
+
+/* Day route: a solid line on a casing so it reads on both tile themes. */
+.day-route-casing { stroke: #fffdf8; stroke-opacity: 0.85; fill: none; }
+.day-route-line { stroke: #23704a; stroke-opacity: 0.95; fill: none; }
+.dark .day-route-casing { stroke: #1b1916; stroke-opacity: 0.9; }
+.dark .day-route-line { stroke: #adebb3; }

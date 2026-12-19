@@ -1,7 +1,7 @@
 "use client";
 
 import { Money, ShekelHint } from "@/components/ui/Money";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   DndContext,
   KeyboardSensor,
@@ -36,6 +36,10 @@ import { parseGoogleMapsInput, buildMapsOpenUrl } from "@/lib/mapsParse";
 import { geocodePlace } from "@/lib/geocode";
 import { cn } from "@/lib/utils";
 import { PlaceSearchPicker } from "@/components/maps/PlaceSearchPicker";
+import { activityStopId, dayStops } from "@/lib/dayStops";
+import { safeExternalUrl } from "@/lib/mapLinks";
+import { legLabel, useLegTimes, type LegTime } from "@/hooks/useLegTimes";
+import { hoverProps, useMapHover } from "@/store/mapHover";
 import { KeypadField } from "@/components/ui/KeypadField";
 import { Dialog } from "@/components/ui/Dialog";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -104,6 +108,7 @@ function ActivityForm({
         }),
         lat,
         lng,
+        placeId: undefined,
       });
     } finally {
       setResolving(false);
@@ -118,11 +123,13 @@ function ActivityForm({
       mapsLink: buildMapsOpenUrl({
         name: place.name,
         address: place.address,
+        placeId: place.placeId,
         lat: place.lat,
         lng: place.lng,
       }),
       lat: place.lat,
       lng: place.lng,
+      placeId: place.placeId,
     });
     setMapsPaste(place.mapsLink);
   }
@@ -267,6 +274,21 @@ function ActivityForm({
               setDraft({ ...draft, durationHours: durationHours || 1 })
             }
           />
+          <div className="sm:col-span-2">
+            <label className="field-label" htmlFor="act-ticket-link">
+              קישור לכרטיסים (לא חובה)
+            </label>
+            <input
+              id="act-ticket-link"
+              type="url"
+              inputMode="url"
+              className="field"
+              dir="ltr"
+              placeholder="https://"
+              value={draft.ticketLink ?? ""}
+              onChange={(e) => setDraft({ ...draft, ticketLink: e.target.value })}
+            />
+          </div>
           <label className="flex min-h-11 items-center gap-3 self-end text-[0.9375rem]">
             <input
               type="checkbox"
@@ -314,21 +336,32 @@ function ActivityForm({
 
 function ActivityRow({
   activity,
+  order,
+  hasLocation,
+  legIn,
   onEdit,
 }: {
   activity: ActivityItem;
+  order: number;
+  hasLocation: boolean;
+  legIn?: LegTime;
   onEdit: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: activity.id });
+  const stopId = activityStopId(activity.id);
+  const highlighted = useMapHover((s) => s.hoveredId === stopId);
 
   return (
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
+      {...hoverProps(stopId)}
+      data-highlighted={highlighted || undefined}
       className={cn(
-        "flex items-stretch gap-1 border-t border-rule bg-paper-raised first:border-t-0",
-        isDragging && "relative z-10 shadow-[var(--shadow-overlay)]",
+        "relative flex items-stretch gap-1 border-t border-rule bg-paper-raised transition-colors first:border-t-0",
+        highlighted && "bg-mint-wash",
+        isDragging && "z-10 shadow-[var(--shadow-overlay)]",
       )}
     >
       <button
@@ -343,14 +376,24 @@ function ActivityRow({
       <button
         type="button"
         onClick={onEdit}
-        className="group grid min-w-0 flex-1 grid-cols-[4rem_minmax(0,1fr)] gap-x-3 py-3 pe-1 text-start"
+        className="group grid min-w-0 flex-1 grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 py-3 pe-1 text-start"
       >
-        <span className="pt-0.5 text-sm text-muted">{TIME_SLOT_LABELS[activity.timeSlot]}</span>
+        <span
+          className={cn(
+            "mt-0.5 flex h-6 w-6 items-center justify-center rounded-full t-num text-xs font-bold",
+            hasLocation ? "bg-[#c2563f] text-white" : "border border-dashed border-rule-strong text-muted",
+          )}
+          title={hasLocation ? undefined : "בלי מיקום במפה"}
+        >
+          <span className="sr-only">{hasLocation ? "מספר במפה " : "בלי מיקום, מספר "}</span>
+          {order}
+        </span>
         <span className="min-w-0">
           <span className="block font-semibold group-hover:underline" dir="auto">
             {activity.title}
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+            <span>{TIME_SLOT_LABELS[activity.timeSlot]}</span>
             <span>{CATEGORY_META[activity.category].label}</span>
             <span className="tabular">{activity.durationHours} ש׳</span>
             {activity.priceJpy > 0 && (
@@ -360,6 +403,12 @@ function ActivityRow({
               <TicketStatusLabel status={activity.ticketStatus} />
             ) : null}
           </span>
+          {legIn && (
+            <span className="mt-1 block text-xs text-muted">
+              <span aria-hidden>↰ </span>
+              {legLabel(legIn)} מהתחנה הקודמת
+            </span>
+          )}
         </span>
       </button>
       {activity.mapsLink && (
@@ -393,8 +442,12 @@ export function ActivitiesBuilder() {
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
+  const stops = useMemo(() => (day ? dayStops(day) : []), [day]);
+  const { legs } = useLegTimes(stops);
 
   if (!day) return null;
+  const located = new Set(stops.map((s) => s.id));
+  const legInto = new Map(legs.map((l) => [l.toId, l]));
 
   function onDragEnd(event: DragEndEvent) {
     const { active, over } = event;
@@ -419,7 +472,11 @@ export function ActivitiesBuilder() {
 
   function save() {
     if (!draft.title.trim()) return;
-    const clean = { ...draft, title: draft.title.trim() };
+    const clean = {
+      ...draft,
+      title: draft.title.trim(),
+      ticketLink: safeExternalUrl(draft.ticketLink) ?? "",
+    };
     if (editingId) updateActivity(day!.id, editingId, clean);
     else addActivity(day!.id, clean);
     setOpen(false);
@@ -464,10 +521,13 @@ export function ActivitiesBuilder() {
             strategy={verticalListSortingStrategy}
           >
             <ul className="border-y border-rule">
-              {day.activities.map((activity) => (
+              {day.activities.map((activity, i) => (
                 <ActivityRow
                   key={activity.id}
                   activity={activity}
+                  order={i + 1}
+                  hasLocation={located.has(activityStopId(activity.id))}
+                  legIn={legInto.get(activityStopId(activity.id))}
                   onEdit={() => openEdit(activity)}
                 />
               ))}

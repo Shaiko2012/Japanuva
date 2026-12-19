@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getGoogleMapsServerKey } from "@/lib/googleMapsKey";
 import {
   estimateDurationMinutes,
   estimateJapanFareJpy,
@@ -10,34 +11,33 @@ import {
 } from "@/lib/transitMath";
 import type { TransitMode } from "@/data/dayRoute";
 
-interface GoogleDirectionsResponse {
-  status: string;
-  routes?: Array<{
-    legs?: Array<{
-      duration?: { value: number; text: string };
-      distance?: { value: number; text: string };
-      steps?: Array<{
-        travel_mode?: string;
-        transit_details?: {
-          line?: {
-            short_name?: string;
-            name?: string;
-            vehicle?: { type?: string; name?: string };
-          };
-          departure_stop?: { name?: string };
-          arrival_stop?: { name?: string };
-          headsign?: string;
-        };
-      }>;
-    }>;
-    fare?: { value?: number; currency?: string; text?: string };
-  }>;
-  error_message?: string;
+/** Routes API (computeRoutes) response, only the fields we ask for. */
+interface RoutesStep {
+  travelMode?: string;
+  transitDetails?: {
+    stopDetails?: {
+      departureStop?: { name?: string };
+      arrivalStop?: { name?: string };
+    };
+    headsign?: string;
+    transitLine?: {
+      name?: string;
+      nameShort?: string;
+      vehicle?: { type?: string };
+    };
+  };
 }
 
-type GoogleLeg = NonNullable<
-  NonNullable<GoogleDirectionsResponse["routes"]>[0]["legs"]
->[0];
+interface RoutesResponse {
+  routes?: Array<{
+    duration?: string;
+    distanceMeters?: number;
+    legs?: Array<{ steps?: RoutesStep[] }>;
+    travelAdvisory?: {
+      transitFare?: { currencyCode?: string; units?: string; nanos?: number };
+    };
+  }>;
+}
 
 export interface TransitRouteResult {
   mode: TransitMode;
@@ -52,49 +52,53 @@ export interface TransitRouteResult {
   distanceKm?: number;
 }
 
-function inferModeFromGoogle(steps: GoogleLeg): TransitMode {
-  const transitSteps =
-    steps?.steps?.filter((s) => s.travel_mode === "TRANSIT") ?? [];
-  if (transitSteps.length === 0) return "walk";
+function transitSteps(steps: RoutesStep[]) {
+  return steps.filter((s) => s.travelMode === "TRANSIT");
+}
 
-  const vehicle = transitSteps[0]?.transit_details?.line?.vehicle?.type ?? "";
-  if (vehicle === "BUS" || vehicle === "INTERCITY_BUS") return "bus";
-  if (vehicle === "SUBWAY" || vehicle === "TRAM") return "metro";
+function inferModeFromGoogle(steps: RoutesStep[]): TransitMode {
+  const transit = transitSteps(steps);
+  if (transit.length === 0) return "walk";
+  const vehicle = transit[0]?.transitDetails?.transitLine?.vehicle?.type ?? "";
+  if (vehicle === "BUS" || vehicle === "INTERCITY_BUS" || vehicle === "TROLLEYBUS") return "bus";
+  if (vehicle === "SUBWAY" || vehicle === "TRAM" || vehicle === "METRO_RAIL") return "metro";
   if (
     vehicle === "HEAVY_RAIL" ||
     vehicle === "COMMUTER_TRAIN" ||
-    vehicle === "HIGH_SPEED_TRAIN"
+    vehicle === "HIGH_SPEED_TRAIN" ||
+    vehicle === "RAIL"
   ) {
     return "jr";
   }
   return "metro";
 }
 
-function extractLineHint(steps: GoogleLeg): string {
-  const lines =
-    steps?.steps
-      ?.filter((s) => s.travel_mode === "TRANSIT")
-      .map((s) => {
-        const line = s.transit_details?.line;
-        const name = line?.short_name || line?.name;
-        const headsign = s.transit_details?.headsign;
-        return headsign ? `${name ?? "קו"} → ${headsign}` : name;
-      })
-      .filter(Boolean) ?? [];
-
-  return lines.length > 0 ? lines.join(" · ") : "";
+function extractLineHint(steps: RoutesStep[]): string {
+  const lines = transitSteps(steps)
+    .map((s) => {
+      const line = s.transitDetails?.transitLine;
+      const name = line?.nameShort || line?.name;
+      const headsign = s.transitDetails?.headsign;
+      return headsign ? `${name ?? "קו"} → ${headsign}` : name;
+    })
+    .filter(Boolean);
+  return lines.join(" · ");
 }
 
-function extractPlatformHint(steps: GoogleLeg): string {
-  const depart = steps?.steps?.find((s) => s.travel_mode === "TRANSIT")
-    ?.transit_details?.departure_stop?.name;
-  const arrive = steps?.steps
-    ?.filter((s) => s.travel_mode === "TRANSIT")
-    .at(-1)?.transit_details?.arrival_stop?.name;
-
+function extractPlatformHint(steps: RoutesStep[]): string {
+  const transit = transitSteps(steps);
+  const depart = transit[0]?.transitDetails?.stopDetails?.departureStop?.name;
+  const arrive = transit.at(-1)?.transitDetails?.stopDetails?.arrivalStop?.name;
   if (depart && arrive) return `${depart} → ${arrive}`;
   return depart ?? "";
 }
+
+const ROUTES_TRANSIT_MODE: Record<string, string> = {
+  bus: "BUS",
+  subway: "SUBWAY",
+  train: "TRAIN",
+  rail: "RAIL",
+};
 
 function buildNotes(
   source: "google" | "estimate",
@@ -159,9 +163,7 @@ export async function GET(request: Request) {
   const modePref =
     preferred && preferred !== "auto" ? preferred : undefined;
 
-  const apiKey =
-    process.env.GOOGLE_MAPS_API_KEY ||
-    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  const apiKey = getGoogleMapsServerKey();
 
   if (!apiKey) {
     return NextResponse.json(
@@ -170,54 +172,59 @@ export async function GET(request: Request) {
   }
 
   const travelMode = modeToGoogleTravelMode(modePref ?? "metro");
-  const params = new URLSearchParams({
-    origin: `${fromLat},${fromLng}`,
-    destination: `${toLat},${toLng}`,
-    mode: travelMode,
-    key: apiKey,
-    language: "he",
-    region: "jp",
-  });
-
+  const body: Record<string, unknown> = {
+    origin: { location: { latLng: { latitude: fromLat, longitude: fromLng } } },
+    destination: { location: { latLng: { latitude: toLat, longitude: toLng } } },
+    travelMode: travelMode === "walking" ? "WALK" : travelMode === "driving" ? "DRIVE" : "TRANSIT",
+    languageCode: "he",
+    regionCode: "jp",
+  };
   if (travelMode === "transit") {
-    params.set("transit_routing_preference", "fewer_transfers");
     const transitMode = modeToGoogleTransitMode(modePref ?? "metro");
-    if (transitMode) params.set("transit_mode", transitMode);
+    body.transitPreferences = {
+      routingPreference: "FEWER_TRANSFERS",
+      ...(transitMode && modePref ? { allowedTravelModes: [ROUTES_TRANSIT_MODE[transitMode]] } : {}),
+    };
   }
 
   try {
-    const res = await fetch(
-      `https://maps.googleapis.com/maps/api/directions/json?${params.toString()}`,
-      { next: { revalidate: 3600 } },
-    );
-    const data = (await res.json()) as GoogleDirectionsResponse;
+    const res = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Goog-Api-Key": apiKey,
+        "X-Goog-FieldMask":
+          "routes.duration,routes.distanceMeters,routes.legs.steps.travelMode,routes.legs.steps.transitDetails,routes.travelAdvisory.transitFare",
+      },
+      body: JSON.stringify(body),
+      next: { revalidate: 3600 },
+    });
+    const data = (await res.json()) as RoutesResponse;
+    const route = data.routes?.[0];
 
-    if (data.status !== "OK" || !data.routes?.[0]?.legs?.[0]) {
+    if (!res.ok || !route?.duration) {
       return NextResponse.json(
         fallbackEstimate(fromLat, fromLng, toLat, toLng, modePref, labels),
       );
     }
 
-    const route = data.routes[0];
-    const leg = route.legs![0];
-    const durationMinutes = Math.max(
-      1,
-      Math.round((leg.duration?.value ?? 0) / 60),
-    );
-    const distanceKm = leg.distance?.value
-      ? leg.distance.value / 1000
+    const steps = route.legs?.flatMap((l) => l.steps ?? []) ?? [];
+    const durationMinutes = Math.max(1, Math.round(parseFloat(route.duration) / 60));
+    const distanceKm = route.distanceMeters
+      ? route.distanceMeters / 1000
       : haversineKm(fromLat, fromLng, toLat, toLng);
 
     let mode: TransitMode = modePref ?? "metro";
     if (!modePref) {
       if (travelMode === "walking") mode = "walk";
       else if (travelMode === "driving") mode = "taxi";
-      else mode = inferModeFromGoogle(leg);
+      else mode = inferModeFromGoogle(steps);
     }
 
+    const fare = route.travelAdvisory?.transitFare;
     const priceJpy =
-      route.fare?.currency === "JPY" && route.fare.value != null
-        ? route.fare.value
+      fare?.currencyCode === "JPY" && fare.units != null
+        ? Number(fare.units)
         : estimateJapanFareJpy(distanceKm, mode);
 
     return NextResponse.json({
@@ -231,8 +238,8 @@ export async function GET(request: Request) {
           : mode === "taxi"
             ? "אפליקציית מוניות / דגל בכביש"
             : "Suica/Pasmo בשער · או מכונת JR",
-      platformHint: extractPlatformHint(leg),
-      lineHint: extractLineHint(leg),
+      platformHint: extractPlatformHint(steps),
+      lineHint: extractLineHint(steps),
       notes: buildNotes("google", mode, distanceKm),
       source: "google" as const,
       distanceKm,
