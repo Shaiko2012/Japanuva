@@ -36,6 +36,7 @@ import { parseGoogleMapsInput, buildMapsOpenUrl } from "@/lib/mapsParse";
 import { geocodePlace } from "@/lib/geocode";
 import { cn } from "@/lib/utils";
 import { PlaceSearchPicker } from "@/components/maps/PlaceSearchPicker";
+import { ShowDriverButton } from "@/components/maps/DriverCard";
 import { activityStopId, dayStops } from "@/lib/dayStops";
 import { safeExternalUrl } from "@/lib/mapLinks";
 import { legLabel, useLegTimes, type LegTime } from "@/hooks/useLegTimes";
@@ -411,6 +412,16 @@ function ActivityRow({
           )}
         </span>
       </button>
+      <ShowDriverButton
+        compact
+        target={{
+          name: activity.title,
+          address: activity.location,
+          placeId: activity.placeId,
+          lat: activity.lat,
+          lng: activity.lng,
+        }}
+      />
       {activity.mapsLink && (
         <a
           href={activity.mapsLink}

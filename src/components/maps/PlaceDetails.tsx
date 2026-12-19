@@ -6,6 +6,7 @@ import { hoursOnDate, permanentlyClosed } from "@/lib/openingHours";
 import { formatDayHe } from "@/lib/tripSummary";
 import { usePlaceInfo } from "@/store/placeCache";
 import type { PlaceInfo } from "@/types/placeInfo";
+import { ShowDriverButton } from "./DriverCard";
 import { OpenInMaps } from "./OpenInMaps";
 
 /** Opening hours for one date, from Google's regular hours. Renders nothing when Google has none. */
@@ -84,6 +85,9 @@ export function PlaceDetails({ stop }: { stop: MapStop }) {
           <span className="sr-only"> (חלון חדש)</span>
         </a>
       )}
+      <ShowDriverButton
+        target={{ name: stop.name, address: stop.address, placeId: stop.placeId, lat: stop.lat, lng: stop.lng }}
+      />
       <OpenInMaps
         label={stop.name}
         target={{ name: stop.name, address: stop.address, placeId: stop.placeId, lat: stop.lat, lng: stop.lng }}

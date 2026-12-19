@@ -9,6 +9,7 @@ import {
 } from "@/store/itineraryEditor";
 import { HOTEL_STATUS_LABELS, type HotelInfo, type HotelStatus } from "@/types/editor";
 import { PlaceSearchPicker } from "@/components/maps/PlaceSearchPicker";
+import { ShowDriverButton } from "@/components/maps/DriverCard";
 import { hotelStopId } from "@/lib/dayStops";
 import { safeExternalUrl } from "@/lib/mapLinks";
 import { cn } from "@/lib/utils";
@@ -191,6 +192,16 @@ export function AccommodationManager() {
             </span>
             <HotelStatusLabel status={day.hotel.status} />
           </button>
+          <ShowDriverButton
+            compact
+            target={{
+              name: day.hotel.name,
+              address: day.hotel.address,
+              placeId: day.hotel.placeId,
+              lat: day.hotel.lat,
+              lng: day.hotel.lng,
+            }}
+          />
           {mapsHref && (
             <a
               href={mapsHref}
