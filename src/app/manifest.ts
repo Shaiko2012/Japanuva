@@ -12,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: "portrait-primary",
     lang: "he",
     dir: "rtl",
-    background_color: "#FAF8F2",
-    theme_color: "#FAF8F2",
+    background_color: "#EFE9DE",
+    theme_color: "#EFE9DE",
     categories: ["travel", "lifestyle"],
     icons: [
       {

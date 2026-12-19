@@ -7,15 +7,15 @@
 
 :root {
   /* Washi cream, sumi ink, mint. Mint is the brand fill; mint-deep carries text and links. */
-  --background: #faf7f0;
-  --foreground: #16181a;
-  --surface: #ffffff;
-  --surface-strong: #ffffff;
-  --surface-tint: #f4f1e8;
-  --border: #e8e2d5;
-  --muted: #69635b;
+  --background: #efe9de;
+  --foreground: #22211e;
+  --surface: #f8f4ec;
+  --surface-strong: #f8f4ec;
+  --surface-tint: #e9e2d5;
+  --border: #dbd2c2;
+  --muted: #655f56;
   --mint: #adebb3;
-  --mint-wash: #e9f8ea;
+  --mint-wash: #e1efdc;
   --mint-deep: #23704a;
   --accent: #0a0a0a;
   --accent-soft: rgba(10, 10, 10, 0.07);
@@ -32,9 +32,9 @@
   --terracotta: #0a0a0a;
   --apricot: #8fd99a;
   --apricot-soft: rgba(143, 217, 154, 0.24);
-  --parchment: #faf8f2;
-  --parchment-deep: #f0ebe3;
-  --wood: #3d3a36;
+  --parchment: #f3eee5;
+  --parchment-deep: #e6dfd2;
+  --wood: #3a3732;
   --espresso: #0a0a0a;
   --nav-bg: #16181a;
   --nav-fg: #ffffff;
@@ -44,7 +44,7 @@
   --autumn-green: #3d7a4a;
   --autumn-yellow: #d4a84b;
   --autumn-red: #b86b4c;
-  --card-shadow: 0 1px 2px rgba(22, 24, 26, 0.04), 0 8px 24px rgba(22, 24, 26, 0.05);
+  --card-shadow: 0 1px 2px rgba(34, 33, 30, 0.05), 0 8px 22px rgba(34, 33, 30, 0.05);
   --card-shadow-hover: 0 2px 4px rgba(22, 24, 26, 0.05), 0 16px 36px rgba(22, 24, 26, 0.09);
   --radius-card: 1.25rem;
   --space-gap: clamp(0.75rem, 2.2vw, 0.875rem);
@@ -87,45 +87,45 @@
 
 .dark {
   color-scheme: dark;
-  --background: #161513;
-  --foreground: #f3efe7;
-  --surface: #221f1c;
-  --surface-strong: #221f1c;
-  --surface-tint: #1c1a17;
-  --border: #3a3530;
-  --muted: #bdb3a7;
-  --mint: #adebb3;
+  --background: #1f1d1a;
+  --foreground: #e7e1d7;
+  --surface: #2a2723;
+  --surface-strong: #2a2723;
+  --surface-tint: #25221f;
+  --border: #3e3a34;
+  --muted: #aaa194;
+  --mint: #a3dca9;
   --mint-wash: rgba(173, 235, 179, 0.1);
-  --mint-deep: #adebb3;
-  --accent: #f5f0e8;
+  --mint-deep: #a3dca9;
+  --accent: #e6e0d6;
   --accent-soft: rgba(173, 235, 179, 0.16);
   --on-accent: #141210;
   --glow: rgba(173, 235, 179, 0.18);
-  --yellow: #adebb3;
+  --yellow: #a3dca9;
   --yellow-soft: rgba(173, 235, 179, 0.22);
-  --olive: #adebb3;
+  --olive: #a3dca9;
   --olive-soft: rgba(173, 235, 179, 0.14);
   --sky: #8a9aa3;
   --sky-soft: rgba(138, 154, 163, 0.16);
   --amber: #e0c04a;
   --amber-soft: rgba(224, 192, 74, 0.16);
-  --terracotta: #adebb3;
+  --terracotta: #a3dca9;
   --apricot: #8fd99a;
   --apricot-soft: rgba(143, 217, 154, 0.16);
-  --parchment: #1a1714;
-  --parchment-deep: #26221e;
-  --wood: #e8e2d8;
-  --espresso: #f5f0e8;
-  --nav-bg: #141210;
-  --nav-fg: #ffffff;
+  --parchment: #23211d;
+  --parchment-deep: #302c28;
+  --wood: #d4cdc1;
+  --espresso: #e6e0d6;
+  --nav-bg: #1b1916;
+  --nav-fg: #f2ede5;
   --success: #6bb87a;
   --warning: #e0c04a;
   --info: #8a9aa3;
   --autumn-green: #6bb87a;
   --autumn-yellow: #e0c04a;
   --autumn-red: #d4896a;
-  --card-shadow: 0 1px 0 rgba(243, 239, 231, 0.04) inset, 0 10px 28px rgba(0, 0, 0, 0.28);
-  --card-shadow-hover: 0 1px 0 rgba(173, 235, 179, 0.08) inset, 0 16px 36px rgba(0, 0, 0, 0.36);
+  --card-shadow: 0 1px 0 rgba(231, 225, 215, 0.035) inset, 0 8px 22px rgba(0, 0, 0, 0.2);
+  --card-shadow-hover: 0 1px 0 rgba(163, 220, 169, 0.06) inset, 0 14px 30px rgba(0, 0, 0, 0.26);
   --danger: #d4896a;
   --danger-wash: rgba(212, 137, 106, 0.16);
   --on-ink: #141210;
@@ -265,14 +265,14 @@ body::before {
   pointer-events: none;
   z-index: -1;
   background:
-    radial-gradient(ellipse 50% 38% at 92% 0%, rgba(173, 235, 179, 0.22), transparent 60%),
-    linear-gradient(180deg, #faf7f0 0%, #f6f2e9 100%);
+    radial-gradient(ellipse 50% 38% at 92% 0%, rgba(173, 235, 179, 0.18), transparent 60%),
+    linear-gradient(180deg, #efe9de 0%, #ebe4d8 100%);
 }
 
 .dark body::before {
   background:
     radial-gradient(ellipse 50% 38% at 92% 0%, rgba(173, 235, 179, 0.07), transparent 60%),
-    linear-gradient(180deg, #161513 0%, #191714 100%);
+    linear-gradient(180deg, #1f1d1a 0%, #22201c 100%);
 }
 
 ::selection {
@@ -1315,9 +1315,11 @@ input[type="range"].range {
 }
 
 .dark .sun-disc {
+  background: radial-gradient(circle at 35% 30%, #b4e2b8 0%, #93cb99 55%, #7fbb87 100%);
+  color: #13261a;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 18px 40px rgba(0, 0, 0, 0.4);
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 14px 32px rgba(0, 0, 0, 0.28);
 }
 
 /* Proportional route bar on the overview. */
