@@ -7,15 +7,15 @@
 
 :root {
   /* Washi cream, sumi ink, mint. Mint is the brand fill; mint-deep carries text and links. */
-  --background: #efe9de;
+  --background: #e3dbcc;
   --foreground: #22211e;
-  --surface: #f8f4ec;
-  --surface-strong: #f8f4ec;
-  --surface-tint: #e9e2d5;
-  --border: #dbd2c2;
-  --muted: #655f56;
+  --surface: #eee7d9;
+  --surface-strong: #eee7d9;
+  --surface-tint: #e2d9c9;
+  --border: #cfc4b0;
+  --muted: #5e574d;
   --mint: #adebb3;
-  --mint-wash: #e1efdc;
+  --mint-wash: #d6e8cc;
   --mint-deep: #23704a;
   --accent: #0a0a0a;
   --accent-soft: rgba(10, 10, 10, 0.07);
@@ -32,8 +32,8 @@
   --terracotta: #0a0a0a;
   --apricot: #8fd99a;
   --apricot-soft: rgba(143, 217, 154, 0.24);
-  --parchment: #f3eee5;
-  --parchment-deep: #e6dfd2;
+  --parchment: #e9e1d2;
+  --parchment-deep: #dbd1bf;
   --wood: #3a3732;
   --espresso: #0a0a0a;
   --nav-bg: #16181a;
@@ -266,7 +266,7 @@ body::before {
   z-index: -1;
   background:
     radial-gradient(ellipse 50% 38% at 92% 0%, rgba(173, 235, 179, 0.18), transparent 60%),
-    linear-gradient(180deg, #efe9de 0%, #ebe4d8 100%);
+    linear-gradient(180deg, #e3dbcc 0%, #ded5c5 100%);
 }
 
 .dark body::before {
