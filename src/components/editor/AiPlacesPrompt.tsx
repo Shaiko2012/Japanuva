@@ -3,10 +3,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, ChevronDown, Copy, Sparkles } from "lucide-react";
-import { buildDayPrompt, buildTripPrompt } from "@/lib/aiRoutePrompt";
+import { buildDayPrompt, buildTripPrompt } from "@/lib/aiPlacesPrompt";
 import { softEase } from "@/lib/motion";
 import { selectSelectedDay, useItineraryEditor } from "@/store/itineraryEditor";
-import { useFamilyStore } from "@/store/family";
 
 type Scope = "day" | "trip";
 type CopyState = "idle" | "copied" | "failed";
@@ -17,13 +16,13 @@ const SCOPES: { value: Scope; label: string }[] = [
 ];
 
 /**
- * A ready-made request for an AI chat (Gemini and the like) that builds the route in Google
- * Maps from the user's own itinerary. Nothing is sent anywhere: the user copies and pastes it.
+ * A ready-made request for an AI chat (Gemini and the like) that finds every place of the day or
+ * trip in Google Maps, as points rather than a route. Nothing is sent anywhere: the user copies
+ * and pastes it.
  */
-export function AiRoutePrompt() {
+export function AiPlacesPrompt() {
   const days = useItineraryEditor((s) => s.days);
   const day = useItineraryEditor(selectSelectedDay);
-  const family = useFamilyStore((s) => s.family);
   const reduce = useReducedMotion();
   const previewId = useId();
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -35,13 +34,12 @@ export function AiRoutePrompt() {
   const dayIndex = day ? Math.max(0, days.findIndex((d) => d.id === day.id)) : 0;
   const prompt = useMemo(() => {
     if (!day) return "";
-    return scope === "day" ? buildDayPrompt(day, dayIndex, family) : buildTripPrompt(days, family);
-  }, [scope, day, dayIndex, days, family]);
+    return scope === "day" ? buildDayPrompt(day, dayIndex) : buildTripPrompt(days);
+  }, [scope, day, dayIndex, days]);
 
-  const empty =
-    scope === "day"
-      ? !day || day.activities.length === 0
-      : days.every((d) => d.activities.length === 0);
+  const hasPlaces = (d: { hotel: { name: string }; activities: unknown[] }) =>
+    d.activities.length > 0 || d.hotel.name.trim() !== "";
+  const empty = scope === "day" ? !day || !hasPlaces(day) : !days.some(hasPlaces);
 
   // A result belongs to the text that was copied: another day or scope starts fresh.
   const copy: CopyState = copyResult?.text === prompt ? copyResult.state : "idle";
@@ -70,7 +68,7 @@ export function AiRoutePrompt() {
   if (!day) return null;
 
   return (
-    <section aria-labelledby="ai-route-title" className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+    <section aria-labelledby="ai-places-title" className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
       <div className="flex items-start gap-3">
         <span
           className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-mint-wash text-[#23704a]"
@@ -79,12 +77,12 @@ export function AiRoutePrompt() {
           <Sparkles className="h-[18px] w-[18px]" />
         </span>
         <div className="min-w-0">
-          <h3 id="ai-route-title" className="font-semibold">
-            מסלול ב־Google Maps בעזרת AI
+          <h3 id="ai-places-title" className="font-semibold">
+            כל המקומות ב־Google Maps בעזרת AI
           </h3>
           <p className="mt-1 text-sm text-ink-soft">
-            מעתיקים את הבקשה ומדביקים ב־Gemini או בכל צ&apos;אט AI אחר. היא כוללת את התחנות שלכם לפי הסדר,
-            ומבקשת דרכי הגעה בתחבורה ציבורית וקישורים ל־Google Maps.
+            מעתיקים את הבקשה ומדביקים ב־Gemini או בכל צ&apos;אט AI אחר. הוא ימצא כל מקום ב־Google Maps וייתן קישור
+            לכל אחד, וגם טבלה לייבוא ל־Google My Maps כדי לראות את כל הנקודות על מפה אחת.
           </p>
         </div>
       </div>
@@ -106,8 +104,8 @@ export function AiRoutePrompt() {
       {empty ? (
         <p className="t-meta mt-3">
           {scope === "day"
-            ? "אין עדיין פעילויות ביום הזה. אחרי שתוסיפו פעילויות, תוכלו להעתיק בקשה."
-            : "אין עדיין פעילויות בטיול. אחרי שתוסיפו פעילויות, תוכלו להעתיק בקשה."}
+            ? "אין עדיין מקומות ביום הזה. אחרי שתוסיפו לינה או פעילויות, תוכלו להעתיק בקשה."
+            : "אין עדיין מקומות בטיול. אחרי שתוסיפו לינה או פעילויות, תוכלו להעתיק בקשה."}
         </p>
       ) : (
         <>
@@ -183,7 +181,7 @@ export function AiRoutePrompt() {
             )}
           </AnimatePresence>
 
-          <p className="t-meta mt-3">כדאי לבדוק את מה שה־AI כותב: הוא יכול לטעות בקווים ובשעות.</p>
+          <p className="t-meta mt-3">כדאי לבדוק את מה שה־AI כותב: הוא יכול לטעות בכתובות.</p>
         </>
       )}
     </section>

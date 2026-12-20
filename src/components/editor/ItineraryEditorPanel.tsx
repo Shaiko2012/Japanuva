@@ -16,7 +16,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DayStrip } from "./DayStrip";
 import { AccommodationManager } from "./AccommodationManager";
 import { ActivitiesBuilder } from "./ActivitiesBuilder";
-import { AiRoutePrompt } from "./AiRoutePrompt";
+import { AiPlacesPrompt } from "./AiPlacesPrompt";
 import { ItineraryActions } from "./ItineraryActions";
 
 function DayHeader() {
@@ -177,7 +177,7 @@ export function ItineraryEditorPanel({ className }: { className?: string }) {
           <DayHeader />
           <AccommodationManager />
           <ActivitiesBuilder />
-          <AiRoutePrompt />
+          <AiPlacesPrompt />
           <DayBudget />
         </div>
       </div>
