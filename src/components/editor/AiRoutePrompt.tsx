@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Check, ChevronDown, Copy, ExternalLink, Sparkles } from "lucide-react";
+import { Check, ChevronDown, Copy, Sparkles } from "lucide-react";
 import { buildDayPrompt, buildTripPrompt } from "@/lib/aiRoutePrompt";
 import { softEase } from "@/lib/motion";
 import { selectSelectedDay, useItineraryEditor } from "@/store/itineraryEditor";
@@ -127,16 +127,6 @@ export function AiRoutePrompt() {
                 </motion.span>
               </AnimatePresence>
             </button>
-            <a
-              href="https://gemini.google.com/app"
-              target="_blank"
-              rel="noreferrer"
-              className="btn btn-secondary"
-            >
-              פתיחת Gemini
-              <ExternalLink aria-hidden />
-              <span className="sr-only"> (חלון חדש)</span>
-            </a>
             <button
               type="button"
               onClick={() => setOpen((v) => !v)}
